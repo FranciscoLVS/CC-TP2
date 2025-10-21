@@ -1,0 +1,38 @@
+# Tabela de IPs da Topologia
+
+**Atualizar após configuração final no CORE**
+
+## Hosts
+
+| Nó | IP | Interface | Gateway |
+|----|-------|-----------|---------|
+| **Nave-Mãe** | 10.0.0.1/24 | eth0 | - |
+| **Ground-Control** | 10.0.0.2/24 | eth0 | 10.0.0.1 |
+| **Rover-1** | 10.0.2.1/24 | eth0 | 10.0.3.1 |
+| **Rover-2** | 10.0.2.2/24 | eth0 | 10.0.4.1 |
+| **Rover-3** | 10.0.2.3/24 | eth0 | 10.0.4.1 |
+
+## Routers (Satélites)
+
+| Nó | Interface | IP | Rede Conectada |
+|----|-----------|-----|----------------|
+| **Satélite-1** | eth0 | 10.0.1.1/24 | Nave-Mãe |
+| | eth1 | 10.0.3.1/24 | Rover-1 |
+| | eth2 | 10.0.5.1/24 | Satélite-2 |
+| **Satélite-2** | eth0 | 10.0.1.2/24 | Nave-Mãe |
+| | eth1 | 10.0.4.1/24 | Rover-2/3 |
+| | eth2 | 10.0.5.2/24 | Satélite-1 |
+
+## Portas dos Serviços
+
+| Serviço | Porta | Protocolo | Host |
+|---------|-------|-----------|------|
+| **MissionLink (ML)** | 5000 | UDP | Nave-Mãe |
+| **TelemetryStream (TS)** | 6000 | TCP | Nave-Mãe |
+| **API Observação** | 8000 | HTTP/WS | Nave-Mãe |
+
+## Notas
+
+- IPs podem variar conforme configuração automática do CORE
+- Verificar IPs reais após iniciar a sessão: `ip addr` ou `ifconfig`
+- Ajustar este ficheiro com valores corretos após testes

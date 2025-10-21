@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+*.egg-info/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporários
+*.log
+*.tmp
+.cache/
+
+# CORE runtime files
+*.pyc
+*.session
+
+# Dados de teste temporários
+tests/results/
+tests/*.log
+
+# PDFs grandes (já tens local, não precisa no Git)
+*.pdf

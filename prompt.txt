@@ -1,0 +1,18 @@
+Estou a realizar um trabalho para a cadeira de comunicação por computadores. O trabalho que terei de realizar está em anexo.
+Como podes perceber, no ponto 8 tenho as várias fases de desenvolvimento.  Neste  momento, como ainda não comecei, vamos começar pela Fase1.
+Analisa minunciosamente o enunciado para todos os detalhes e indica-me o que terá de ser feito para completar a fase1 de desenvolvimento.
+
+Topologia:
+1 nave-mãe 
+1 ground control 
+2 satélites
+3 rovers 
+As ligações são as seguintes:
+Link	                    Delay	Loss	Jitter	Bandwidth
+Ground Control ↔ Nave-Mãe	30ms	0.5%	5ms	    100 Mbps
+Nave-Mãe ↔ Satélite-1	    150ms	3%	    20ms	10 Mbps
+Nave-Mãe ↔ Satélite-2	    150ms	3%	    20ms	10 Mbps
+Satélite-1 ↔ Satélite-2	    50ms	1%	    10ms	10 Mbps
+Satélite-1 ↔ Rover-1	    100ms	5%	    15ms	5 Mbps
+Satélite-2 ↔ Rover-2	    100ms	5%	    15ms	5 Mbps
+Satélite-2 ↔ Rover-3	    100ms	5%	    15ms	5 Mbps
