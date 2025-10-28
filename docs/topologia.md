@@ -40,8 +40,9 @@ A topologia implementada simula uma missão espacial com comunicação entre uma
 
 | Nome | Tipo | Função | IPs das Interfaces |
 |------|------|--------|-------------------|
-| **Satélite-1** | Router | Encaminhamento Nave-Mãe ↔ Rover-1 | 10.0.1.1, 10.0.3.1 |
-| **Satélite-2** | Router | Encaminhamento Nave-Mãe ↔ Rover-2/3 | 10.0.1.2, 10.0.4.1 |
+| **Satélite-1** | Router | Encaminhamento Nave-Mãe ↔ Rovers | 10.0.1.1, 10.0.3.1 |
+| **Satélite-2** | Router | Encaminhamento Nave-Mãe ↔ Rovers | 10.0.1.2, 10.0.4.1 |
+| **Satélite-3** | Router | Encaminhamento via malha satélites | 10.0.5.1, 10.0.6.1 |
 
 ---
 
@@ -55,9 +56,12 @@ A topologia implementada simula uma missão espacial com comunicação entre uma
 | Nave-Mãe ↔ Satélite-1 | 150ms | 3% | 20ms | 10 Mbps |
 | Nave-Mãe ↔ Satélite-2 | 150ms | 3% | 20ms | 10 Mbps |
 | Satélite-1 ↔ Satélite-2 | 50ms | 1% | 10ms | 10 Mbps |
+| Satélite-1 ↔ Satélite-3 | 50ms | 1% | 10ms | 10 Mbps |
+| Satélite-2 ↔ Satélite-3 | 50ms | 1% | 10ms | 10 Mbps |
 | Satélite-1 ↔ Rover-1 | 100ms | 5% | 15ms | 5 Mbps |
 | Satélite-2 ↔ Rover-2 | 100ms | 5% | 15ms | 5 Mbps |
 | Satélite-2 ↔ Rover-3 | 100ms | 5% | 15ms | 5 Mbps |
+| Satélite-3 ↔ Rover-4 | 100ms | 5% | 15ms | 5 Mbps |
 
 ### 3.2 Justificação das Configurações
 

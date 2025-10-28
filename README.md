@@ -65,8 +65,8 @@ CC/Trabalho/
 **Elementos:**
 - 1 Nave-Mãe (servidor)
 - 1 Ground Control (cliente API)
-- 2 Satélites (routers)
-- 3 Rovers (clientes)
+- 3 Satélites (routers em malha)
+- 4 Rovers (clientes)
 
 ---
 

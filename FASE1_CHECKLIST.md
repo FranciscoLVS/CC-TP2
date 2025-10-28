@@ -11,9 +11,9 @@
 ## Tarefas Pendentes
 
 ### 1. Guardar Configuração do CORE
-- [ ] No CORE: File → Save As
-- [ ] Guardar como: `topologia.imn`
-- [ ] Local: `/home/francisco0504/uni/5semestre/CC/Trabalho/core-config/topologia.imn`
+- [ ] No CORE: File → Save As feito
+- [ ] Guardar como: `topologia.imn` feito
+- [ ] Local: `/home/francisco0504/uni/5semestre/CC/Trabalho/core-config/topologia.imn` feito
 
 ### 2. Iniciar Sessão no CORE e Testar
 - [ ] Clicar no botão "Start" no CORE
