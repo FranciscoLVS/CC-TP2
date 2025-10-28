@@ -1,7 +1,7 @@
 # README - Trabalho Prático 2 - Comunicações por Computador
 
 **Universidade do Minho - Licenciatura em Engenharia Informática**  
-**Grupo:** [Inserir nomes dos 3 elementos]  
+**Grupo:** PL309 
 **Ano Letivo:** 2025/2026
 
 ---
@@ -137,16 +137,16 @@ traceroute <IP_destino>
 
 ## 👥 Equipa
 
-- **Elemento 1:** [Nome] - [Responsabilidade]
-- **Elemento 2:** [Nome] - [Responsabilidade]
-- **Elemento 3:** [Nome] - [Responsabilidade]
+- **Elemento 1:** Carlos Miguel Lopes Silva - A106792
+- **Elemento 2:** Francisco Luís Veloso Soares - A106882
+- **Elemento 3:** Nuno Francisco Rocha Soares - A107366
 
 ---
 
 ## 📝 Notas
 
 - Duração total: 8 semanas
-- Entrega: [Data a definir]
+- Entrega: 13/12/2025
 - Plataforma: e-learning UC Comunicações por Computador
 
 ---
