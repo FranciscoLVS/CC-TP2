@@ -6,6 +6,14 @@
 
 ---
 
+## 📖 Resumo do Documento
+
+Este documento especifica a **topologia de rede completa** da missão espacial simulada no emulador CORE. Define 4 rovers operacionais, 3 satélites em malha redundante, 1 nave-mãe servidora e 1 estação Ground Control. Inclui configurações detalhadas de latência (30-150ms), perda de pacotes (0.5-5%), largura de banda e cenários de teste para validar comunicação UDP/TCP em ambiente espacial adverso.
+
+**Elementos principais:** 7 hosts (Nave-Mãe, Ground Control, 4 Rovers) + 3 routers (Satélites) com 10 links configurados.
+
+---
+
 ## 1. Visão Geral da Topologia
 
 A topologia implementada simula uma missão espacial com comunicação entre uma Nave-Mãe em órbita, satélites intermediários, rovers na superfície e um Ground Control para monitorização.
@@ -16,9 +24,11 @@ A topologia implementada simula uma missão espacial com comunicação entre uma
                         [Satélite-1]
                        /      ║      \
     [Ground-Control] - [Nave-Mãe] - [Satélite-2] - [Rover-2]
-                                  \              \
-                                   [Rover-1]      [Rover-3]
-                                   
+                       |          \              \
+                  [Satélite-3]     [Rover-1]      [Rover-3]
+                       |
+                   [Rover-4]
+                   
             (║ = ligação entre satélites)
 ```
 
@@ -35,6 +45,7 @@ A topologia implementada simula uma missão espacial com comunicação entre uma
 | **Rover-1** | Host | Cliente ML e TS | 10.0.2.1 |
 | **Rover-2** | Host | Cliente ML e TS | 10.0.2.2 |
 | **Rover-3** | Host | Cliente ML e TS | 10.0.2.3 |
+| **Rover-4** | Host | Cliente ML e TS | 10.0.2.4 |
 
 ### 2.2 Routers (Satélites)
 
@@ -62,6 +73,8 @@ A topologia implementada simula uma missão espacial com comunicação entre uma
 | Satélite-2 ↔ Rover-2 | 100ms | 5% | 15ms | 5 Mbps |
 | Satélite-2 ↔ Rover-3 | 100ms | 5% | 15ms | 5 Mbps |
 | Satélite-3 ↔ Rover-4 | 100ms | 5% | 15ms | 5 Mbps |
+
+**Nota:** Atualmente temos 4 rovers configurados na topologia (Rover-1, Rover-2, Rover-3, Rover-4).
 
 ### 3.2 Justificação das Configurações
 
@@ -99,8 +112,8 @@ A topologia implementada simula uma missão espacial com comunicação entre uma
 
 ✅ **Secção 7.1 - Requisitos Mínimos:**
 - [x] Nave-Mãe como servidor
-- [x] Pelo menos 2 rovers (temos 3)
-- [x] Pelo menos uma rede de satélites (temos 2)
+- [x] Pelo menos 2 rovers (temos 4)
+- [x] Pelo menos uma rede de satélites (temos 3)
 - [x] Nó Ground Control
 
 ✅ **Secção 7.2 - Decisões de Design:**
@@ -129,7 +142,7 @@ A topologia implementada simula uma missão espacial com comunicação entre uma
 - Verificar se comunicação continua pelo caminho alternativo
 
 ### 6.5 Teste de Múltiplos Rovers
-- 3 rovers solicitando missões simultaneamente
+- 4 rovers solicitando missões simultaneamente
 - Verificar capacidade da Nave-Mãe de lidar com múltiplas conexões
 
 ---

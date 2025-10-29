@@ -1,8 +1,21 @@
 # README - Trabalho Prático 2 - Comunicações por Computador
 
 **Universidade do Minho - Licenciatura em Engenharia Informática**  
-**Grupo:** PL309 
+**Grupo:** PL309  
 **Ano Letivo:** 2025/2026
+
+---
+
+## 📊 Estado Atual
+
+👉 **[VER ESTADO COMPLETO](ESTADO_ATUAL.md)** - Resumo detalhado do progresso
+
+**Fases Concluídas:**
+- ✅ **Fase 1:** Preparação e Ambiente (100%)
+- ✅ **Fase 2:** Design dos Protocolos (100%)
+
+**Próxima Fase:**
+- 🔜 **Fase 3:** Implementação MissionLink (UDP)
 
 ---
 
@@ -23,14 +36,18 @@ CC/Trabalho/
 ├── core-config/          # Configuração da topologia CORE
 │   └── topologia.imn
 ├── docs/                 # Documentação
+│   ├── fase1_definicoes.md
+│   ├── fase2_protocolos.md
+│   ├── fase2_exemplos_codigo.md
 │   ├── topologia.md
-│   ├── ips.txt
-│   └── protocolos.md (Fase 2)
+│   └── ips.txt
 ├── tests/                # Scripts de teste
 │   └── test_connectivity.sh
-├── nave-mae/             # Código servidor Nave-Mãe
-├── rover/                # Código cliente Rover
-├── ground-control/       # Código cliente Ground Control
+├── nave-mae/             # Código servidor Nave-Mãe (Fase 3+)
+│   └── utils.py
+├── rover/                # Código cliente Rover (Fase 3+)
+│   └── utils.py
+├── ground-control/       # Código Ground Control (Fase 5+)
 ├── Enunciado.md          # Enunciado do trabalho
 ├── FASE1_CHECKLIST.md    # Checklist Fase 1
 └── README.md             # Este ficheiro
@@ -113,9 +130,22 @@ traceroute <IP_destino>
 
 ## 📚 Documentação
 
-- [Enunciado Completo](Enunciado.md)
-- [Documentação da Topologia](docs/topologia.md)
-- [Checklist Fase 1](FASE1_CHECKLIST.md)
+### Documentação por Fases
+- **[Fase 1 - Definições](docs/fase1_definicoes.md)** - Missões, telemetria e bateria básica
+- **[Fase 2 - Protocolos](docs/fase2_protocolos.md)** - Design ML (UDP) e TS (TCP)
+- **[Fase 2 - Exemplos de Código](docs/fase2_exemplos_codigo.md)** - Código base para implementação
+
+### Funcionalidades Opcionais (Fases 5-6)
+- **[Funcionalidades Avançadas](docs/funcionalidades_avancadas.md)** - Painéis solares, ciclo dia/noite (opcional)
+
+### Referência
+- **[Enunciado Completo](Enunciado.md)** - Especificação oficial do trabalho
+- **[Topologia da Rede](docs/topologia.md)** - Diagrama e configuração da rede
+- **[Tabela de IPs](docs/ips.txt)** - Endereços IP de todos os nós
+
+### Estado do Projeto
+- **[Checklist Fase 1](FASE1_CHECKLIST.md)** - ✅ Concluída
+- **[Checklist Fase 2](FASE2_CHECKLIST.md)** - ✅ Concluída
 
 ---
 
@@ -151,4 +181,4 @@ traceroute <IP_destino>
 
 ---
 
-**Última Atualização:** 21 de Outubro de 2025
+**Última Atualização:** 29 de Outubro de 2025
