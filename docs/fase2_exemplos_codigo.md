@@ -373,6 +373,7 @@ if __name__ == "__main__":
 ## 🛰️ nave-mae/ml_server.py (Esqueleto)
 
 ```python
+
 """
 Servidor MissionLink (ML) - Nave-Mãe
 Protocolo UDP para gestão de missões
