@@ -3,7 +3,7 @@
 ## Tarefas Concluídas
 
 - [x] Estudo completo do enunciado
-- [x] Decisão sobre topologia (1 Nave-Mãe, 1 Ground Control, 2 Satélites, 3 Rovers)
+- [x] Decisão sobre topologia (1 Nave-Mãe, 1 Ground Control, 3 Satélites, 4 Rovers)
 - [x] Criação da topologia no CORE
 - [x] Configuração dos links (delay, loss, jitter, bandwidth)
 - [x] Ligação entre satélites para redundância

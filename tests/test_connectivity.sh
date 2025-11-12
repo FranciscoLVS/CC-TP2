@@ -9,13 +9,15 @@ echo "========================================="
 echo ""
 
 # Definir IPs (ajustar conforme configuração real no CORE)
-NAVE_MAE="10.0.0.1"
-GROUND_CONTROL="10.0.0.2"
-SAT1="10.0.1.1"
-SAT2="10.0.1.2"
-ROVER1="10.0.2.1"
-ROVER2="10.0.2.2"
-ROVER3="10.0.2.3"
+NAVE_MAE="10.0.5.21"         # Interface para Ground Control
+GROUND_CONTROL="10.0.5.20"   # Interface para Nave-Mãe
+SAT1="10.0.10.1"             # Interface para Switch
+SAT2="10.0.10.2"             # Interface para Switch
+SAT3="10.0.10.3"             # Interface para Switch
+ROVER1="10.0.2.20"           # Interface para Satélite-1
+ROVER2="10.0.3.20"           # Interface para Satélite-2
+ROVER3="10.0.4.20"           # Interface para Satélite-2
+ROVER4="10.0.9.20"           # Interface para Satélite-3
 
 # Função para testar ping
 test_ping() {
@@ -47,9 +49,11 @@ echo "2) Ground Control"
 echo "3) Rover-1"
 echo "4) Rover-2"
 echo "5) Rover-3"
-echo "6) Satélite-1"
-echo "7) Satélite-2"
-echo "8) Teste Completo (todos os nós)"
+echo "6) Rover-4"
+echo "7) Satélite-1"
+echo "8) Satélite-2"
+echo "9) Satélite-3"
+echo "10) Teste Completo (todos os nós)"
 echo ""
 read -p "Opção: " opcao
 
@@ -59,9 +63,11 @@ case $opcao in
         test_ping $GROUND_CONTROL "Ground Control"
         test_ping $SAT1 "Satélite-1"
         test_ping $SAT2 "Satélite-2"
+        test_ping $SAT3 "Satélite-3"
         test_ping $ROVER1 "Rover-1"
         test_ping $ROVER2 "Rover-2"
         test_ping $ROVER3 "Rover-3"
+        test_ping $ROVER4 "Rover-4"
         ;;
     2)
         echo "=== Testando a partir do Ground Control ==="
@@ -69,6 +75,7 @@ case $opcao in
         test_ping $ROVER1 "Rover-1"
         test_ping $ROVER2 "Rover-2"
         test_ping $ROVER3 "Rover-3"
+        test_ping $ROVER4 "Rover-4"
         ;;
     3)
         echo "=== Testando a partir do Rover-1 ==="
@@ -76,6 +83,7 @@ case $opcao in
         test_ping $SAT1 "Satélite-1"
         test_ping $ROVER2 "Rover-2"
         test_ping $ROVER3 "Rover-3"
+        test_ping $ROVER4 "Rover-4"
         ;;
     4)
         echo "=== Testando a partir do Rover-2 ==="
@@ -83,28 +91,47 @@ case $opcao in
         test_ping $SAT2 "Satélite-2"
         test_ping $ROVER1 "Rover-1"
         test_ping $ROVER3 "Rover-3"
+        test_ping $ROVER4 "Rover-4"
         ;;
     5)
         echo "=== Testando a partir do Rover-3 ==="
         test_ping $NAVE_MAE "Nave-Mãe"
-        test_ping $SAT2 "Satélite-2"
+        test_ping $SAT3 "Satélite-3"
         test_ping $ROVER1 "Rover-1"
         test_ping $ROVER2 "Rover-2"
+        test_ping $ROVER4 "Rover-4"
         ;;
     6)
-        echo "=== Testando a partir do Satélite-1 ==="
-        test_ping $NAVE_MAE "Nave-Mãe"
-        test_ping $SAT2 "Satélite-2"
-        test_ping $ROVER1 "Rover-1"
-        ;;
-    7)
-        echo "=== Testando a partir do Satélite-2 ==="
+        echo "=== Testando a partir do Rover-4 ==="
         test_ping $NAVE_MAE "Nave-Mãe"
         test_ping $SAT1 "Satélite-1"
+        test_ping $ROVER1 "Rover-1"
         test_ping $ROVER2 "Rover-2"
         test_ping $ROVER3 "Rover-3"
         ;;
+    7)
+        echo "=== Testando a partir do Satélite-1 ==="
+        test_ping $NAVE_MAE "Nave-Mãe"
+        test_ping $SAT2 "Satélite-2"
+        test_ping $SAT3 "Satélite-3"
+        test_ping $ROVER1 "Rover-1"
+        test_ping $ROVER4 "Rover-4"
+        ;;
     8)
+        echo "=== Testando a partir do Satélite-2 ==="
+        test_ping $NAVE_MAE "Nave-Mãe"
+        test_ping $SAT1 "Satélite-1"
+        test_ping $SAT3 "Satélite-3"
+        test_ping $ROVER2 "Rover-2"
+        ;;
+    9)
+        echo "=== Testando a partir do Satélite-3 ==="
+        test_ping $NAVE_MAE "Nave-Mãe"
+        test_ping $SAT1 "Satélite-1"
+        test_ping $SAT2 "Satélite-2"
+        test_ping $ROVER3 "Rover-3"
+        ;;
+    10)
         echo "=== Teste Completo ==="
         echo "Execute este script em cada nó individualmente"
         ;;
@@ -119,7 +146,7 @@ echo "Teste de Traceroute"
 echo "========================================="
 echo ""
 
-if [ "$opcao" -ge 3 ] && [ "$opcao" -le 5 ]; then
+if [ "$opcao" -ge 3 ] && [ "$opcao" -le 6 ]; then
     echo "Traceroute para Nave-Mãe:"
     traceroute -m 5 $NAVE_MAE
 fi

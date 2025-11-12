@@ -312,14 +312,29 @@ class MissionLinkServer:
 # ============================================================================
 
 if __name__ == "__main__":
-    # Configuração
-    HOST = '0.0.0.0'  # Escutar em todas as interfaces
+    # Configuração padrão
+    HOST = '0.0.0.0'  # Escutar em todas as interfaces por omissão
     PORT = 5000
-    
-    # Verificar argumentos da linha de comando
-    if len(sys.argv) > 1:
-        PORT = int(sys.argv[1])
-    
+
+    # Uso: python3 ml_Server.py [HOST] [PORT]
+    # Se for fornecido um argumento, tentamos interpretar como HOST ou PORT.
+    # - 0 args: bind 0.0.0.0:5000
+    # - 1 arg: se for numérico -> PORT, senão -> HOST
+    # - 2 args: HOST PORT
+    if len(sys.argv) == 2:
+        arg = sys.argv[1]
+        if arg.isdigit():
+            PORT = int(arg)
+        else:
+            HOST = arg
+    elif len(sys.argv) >= 3:
+        HOST = sys.argv[1]
+        try:
+            PORT = int(sys.argv[2])
+        except ValueError:
+            print(f"Uso: python3 ml_Server.py [HOST] [PORT]")
+            sys.exit(1)
+
     # Criar e iniciar servidor
     server = MissionLinkServer(
         host=HOST,

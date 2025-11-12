@@ -49,6 +49,8 @@ class RoverSimulator:
         self.position = list(initial_position)  # [x, y]
         self.target_position = None
         self.movement_speed = 0.5  # metros por segundo
+        self.current_velocity = 0.0  # velocidade atual (0.0 quando parado)
+        self.temperature = 20.0  # temperatura interna em Celsius (varia com atividade)
         
         # Missão atual
         self.current_mission = None
@@ -116,21 +118,24 @@ class RoverSimulator:
         drain = self.BATTERY_DRAIN.get(mission_type, 0.05)
         self.battery -= drain * delta_time
         
-        # 3. Verificar bateria crítica
+        # 3. Aumentar temperatura durante atividade (máx 50°C)
+        self.temperature = min(50.0, self.temperature + 0.5 * delta_time)
+        
+        # 4. Verificar bateria crítica
         if self.battery < self.battery_min:
             print(f"\n[{self.rover_id}] ⚠️ BATERIA CRÍTICA: {self.battery:.1f}%")
             print(f"[{self.rover_id}] Abortando missão...")
             self.status = "CHARGING"
             return False
         
-        # 4. Calcular progresso baseado no tempo
+        # 5. Calcular progresso baseado no tempo
         elapsed = time.time() - self.mission_start_time
         duration = self.current_mission["duration"]
         
         # Progresso: 0% → 100% ao longo da duração
         self.mission_progress = min(100, (elapsed / duration) * 100)
         
-        # 5. Verificar se completou
+        # 6. Verificar se completou
         if self.mission_progress >= 100:
             print(f"\n[{self.rover_id}] ✅ Missão {self.current_mission['mission_id']} COMPLETA!")
             return False  # Missão completa
@@ -145,6 +150,7 @@ class RoverSimulator:
             delta_time: Tempo decorrido em segundos
         """
         if self.target_position is None:
+            self.current_velocity = 0.0
             return
         
         # Calcular distância
@@ -154,14 +160,17 @@ class RoverSimulator:
         
         # Se já chegou, não mover
         if distance < 0.1:
+            self.current_velocity = 0.0
             return
         
         # Mover na direção do alvo
         move_distance = self.movement_speed * delta_time
+        self.current_velocity = self.movement_speed  # Atualizar velocidade atual
         
         if move_distance >= distance:
             # Chegou ao destino
             self.position = self.target_position[:]
+            self.current_velocity = 0.0
         else:
             # Mover parcialmente
             ratio = move_distance / distance
@@ -194,6 +203,8 @@ class RoverSimulator:
         self.mission_progress = 0
         self.target_position = None
         self.status = "IDLE"
+        self.current_velocity = 0.0  # Parado ao completar missão
+        # Temperatura começa a arrefecer gradualmente (será atualizada no próximo ciclo)
         
         print(f"[{self.rover_id}] Status: {self.status} - pode pedir nova missão")
         
@@ -212,7 +223,11 @@ class RoverSimulator:
         if self.status != "CHARGING":
             return False
         
+        self.current_velocity = 0.0  # Parado ao carregar
         self.battery += self.charging_rate * delta_time
+        
+        # Arrefecer temperatura durante carregamento (mín 20°C)
+        self.temperature = max(20.0, self.temperature - 0.3 * delta_time)
         
         if self.battery >= 100.0:
             self.battery = 100.0
@@ -238,7 +253,9 @@ class RoverSimulator:
                 "x": round(self.position[0], 2),
                 "y": round(self.position[1], 2)
             },
-            "status": self.status
+            "status": self.status,
+            "velocity": round(self.current_velocity, 2),
+            "temperature": round(self.temperature, 1)
         }
         
         # Adicionar dados da missão se ativa
@@ -250,6 +267,17 @@ class RoverSimulator:
             }
         
         return telemetry
+    
+    def update_idle_state(self, delta_time=1.0):
+        """
+        Atualizar estado durante IDLE (arrefecer temperatura)
+        
+        Args:
+            delta_time: Tempo decorrido em segundos
+        """
+        if self.status == "IDLE":
+            # Arrefecer temperatura gradualmente até 20°C
+            self.temperature = max(20.0, self.temperature - 0.2 * delta_time)
     
     def print_status(self):
         """Imprimir status atual do rover"""

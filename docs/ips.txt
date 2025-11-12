@@ -4,32 +4,33 @@
 
 ## Hosts
 
-| Nó | IP | Interface | Gateway |
-|----|-------|-----------|---------|
-| **Nave-Mãe** | 10.0.0.1/24 | eth0 | - |
-| **Ground-Control** | 10.0.0.2/24 | eth0 | 10.0.0.1 |
-| **Rover-1** | 10.0.2.1/24 | eth0 | 10.0.3.1 |
-| **Rover-2** | 10.0.2.2/24 | eth0 | 10.0.4.1 |
-| **Rover-3** | 10.0.2.3/24 | eth0 | 10.0.4.1 |
+| Nó | IP(s) | Interface(s) | Observações |
+|----|-------|--------------|-------------|
+| **Nave-Mãe** | 10.0.0.1/24 (ground-facing)\
+ 10.0.1.1/24 (switch-facing) | eth0 (ground), eth1 (switch) | Duas interfaces: uma para Ground Control e outra para o switch/satélites |
+| **Ground-Control** | 10.0.0.2/24 | eth0 | Gateway: 10.0.0.1 (Nave-Mãe ground-facing) |
+| **Rover-1** | 10.0.2.11/24 | eth0 | Ligado ao Satélite-1 (apenas 1 satélite por rover) |
+| **Rover-2** | 10.0.2.12/24 | eth0 | Ligado ao Satélite-2 (apenas 1 satélite por rover) |
+| **Rover-3** | 10.0.2.13/24 | eth0 | Ligado ao Satélite-3 (apenas 1 satélite por rover) |
+| **Rover-4** | 10.0.2.14/24 | eth0 | Opcional / reserva (ligar a um satélite se necessário) |
 
 ## Routers (Satélites)
 
+> Nota: na nova topologia os satélites vão ligar ao **switch central**; abaixo estão os IPs sugeridos para as suas interfaces na rede switch/satélite.
+
 | Nó | Interface | IP | Rede Conectada |
 |----|-----------|-----|----------------|
-| **Satélite-1** | eth0 | 10.0.1.1/24 | Nave-Mãe |
-| | eth1 | 10.0.3.1/24 | Rover-1 |
-| | eth2 | 10.0.5.1/24 | Satélite-2 |
-| **Satélite-2** | eth0 | 10.0.1.2/24 | Nave-Mãe |
-| | eth1 | 10.0.4.1/24 | Rover-2/3 |
-| | eth2 | 10.0.5.2/24 | Satélite-1 |
+| **Satélite-1** | eth0 | 10.0.1.11/24 | Rede switch (liga ao switch central) |
+| **Satélite-2** | eth0 | 10.0.1.12/24 | Rede switch (liga ao switch central) |
+| **Satélite-3** | eth0 | 10.0.1.13/24 | Rede switch (liga ao switch central) |
 
 ## Portas dos Serviços
 
 | Serviço | Porta | Protocolo | Host |
 |---------|-------|-----------|------|
-| **MissionLink (ML)** | 5000 | UDP | Nave-Mãe |
-| **TelemetryStream (TS)** | 6000 | TCP | Nave-Mãe |
-| **API Observação** | 8000 | HTTP/WS | Nave-Mãe |
+| **MissionLink (ML)** | 5000 | UDP | Nave-Mãe (switch-facing IP: 10.0.1.1) |
+| **TelemetryStream (TS)** | 6000 | TCP | Nave-Mãe (switch-facing IP: 10.0.1.1) |
+| **API Observação** | 8000 | HTTP/WS | Nave-Mãe (ground-facing IP: 10.0.0.1)
 
 ## Notas
 

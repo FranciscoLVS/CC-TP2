@@ -2,126 +2,79 @@ node n1 {
     type router
     model PC
     network-config {
-	hostname rover1
+	hostname Rover-1
 	!
 	interface eth0
-	 ip address 10.0.2.20/24
-	 ipv6 address 2001:2::20/64
+	 ip address 10.0.2.11/24
 	!
     }
     canvas c1
-    iconcoords {42.666666666666664 315.3333333333333}
-    labelcoords {42.666666666666664 347.3333333333333}
-    interface-peer {eth0 n4}
+    iconcoords {100.0 400.0}
+    labelcoords {100.0 432.0}
+    interface-peer {eth0 n7}
 }
 
 node n2 {
     type router
     model PC
     network-config {
-	hostname rover2
+	hostname Rover-2
 	!
 	interface eth0
-	 ip address 10.0.3.20/24
-	 ipv6 address 2001:3::20/64
+	 ip address 10.0.2.12/24
 	!
     }
     canvas c1
-    iconcoords {364.6666666666667 306.6666666666667}
-    labelcoords {364.6666666666667 338.6666666666667}
-    interface-peer {eth0 n5}
+    iconcoords {300.0 400.0}
+    labelcoords {300.0 432.0}
+    interface-peer {eth0 n8}
 }
 
 node n3 {
     type router
     model PC
     network-config {
-	hostname rover3
+	hostname Rover-3
 	!
 	interface eth0
-	 ip address 10.0.4.20/24
-	 ipv6 address 2001:4::20/64
+	 ip address 10.0.2.13/24
 	!
     }
     canvas c1
-    iconcoords {668.6666666666666 307.3333333333333}
-    labelcoords {668.6666666666666 339.3333333333333}
-    interface-peer {eth0 n5}
+    iconcoords {500.0 400.0}
+    labelcoords {500.0 432.0}
+    interface-peer {eth0 n9}
 }
 
 node n4 {
     type router
-    model router
+    model PC
     network-config {
-	hostname Satellite1
-	!
-	interface eth2
-	 ip address 10.0.6.1/24
-	 ipv6 address 2001:6::1/64
-	!
-	interface eth1
-	 ip address 10.0.2.1/24
-	 ipv6 address 2001:2::1/64
+	hostname Rover-4
 	!
 	interface eth0
-	 ip address 10.0.0.1/24
-	 ipv6 address 2001:0::1/64
+	 ip address 10.0.2.14/24
 	!
     }
     canvas c1
-    iconcoords {107.33333333333333 172.0}
-    labelcoords {107.33333333333333 204.0}
-    interface-peer {eth0 n6}
-    interface-peer {eth1 n1}
-    interface-peer {eth2 n5}
+    iconcoords {700.0 400.0}
+    labelcoords {700.0 432.0}
+    interface-peer {eth0 n7}
 }
 
 node n5 {
-    type router
-    model router
-    network-config {
-	hostname Satellite2
-	!
-	interface eth3
-	 ip address 10.0.6.2/24
-	 ipv6 address 2001:6::2/64
-	!
-	interface eth2
-	 ip address 10.0.4.1/24
-	 ipv6 address 2001:4::1/64
-	!
-	interface eth1
-	 ip address 10.0.3.1/24
-	 ipv6 address 2001:3::1/64
-	!
-	interface eth0
-	 ip address 10.0.1.1/24
-	 ipv6 address 2001:1::1/64
-	!
-    }
-    canvas c1
-    iconcoords {512.0 166.0}
-    labelcoords {512.0 198.0}
-    interface-peer {eth0 n6}
-    interface-peer {eth1 n2}
-    interface-peer {eth2 n3}
-    interface-peer {eth3 n4}
-}
-
-node n7 {
     type router
     model PC
     network-config {
 	hostname Ground-Control
 	!
 	interface eth0
-	 ip address 10.0.5.20/24
-	 ipv6 address 2001:5::20/64
+	 ip address 10.0.0.2/24
 	!
     }
     canvas c1
-    iconcoords {662.6666666666666 44.0}
-    labelcoords {662.6666666666666 76.0}
+    iconcoords {700.0 50.0}
+    labelcoords {700.0 82.0}
     interface-peer {eth0 n6}
 }
 
@@ -129,83 +82,219 @@ node n6 {
     type router
     model PC
     network-config {
-	hostname Mother-ship
-	!
-	interface eth2
-	 ip address 10.0.5.21/24
-	 ipv6 address 2001:5::21/64
+	hostname Nave-Mae
 	!
 	interface eth1
-	 ip address 10.0.1.20/24
-	 ipv6 address 2001:1::20/64
+	 ip address 10.0.1.1/24
 	!
 	interface eth0
-	 ip address 10.0.0.20/24
-	 ipv6 address 2001:0::20/64
+	 ip address 10.0.0.1/24
 	!
     }
     canvas c1
-    iconcoords {301.3333333333333 52.666666666666664}
-    labelcoords {301.3333333333333 84.66666666666666}
-    interface-peer {eth0 n4}
-    interface-peer {eth1 n5}
+    iconcoords {400.0 50.0}
+    labelcoords {400.0 82.0}
+    interface-peer {eth0 n5}
+    interface-peer {eth1 n10}
+}
+
+node n7 {
+    type router
+    model router
+    network-config {
+	hostname Satelite-1
+	!
+	interface eth4
+	 ip address 10.0.5.1/30
+	!
+	interface eth3
+	 ip address 10.0.4.1/30
+	!
+	interface eth2
+	 ip address 10.0.2.14/24
+	!
+	interface eth1
+	 ip address 10.0.2.11/24
+	!
+	interface eth0
+	 ip address 10.0.1.11/24
+	!
+    }
+    canvas c1
+    iconcoords {200.0 280.0}
+    labelcoords {200.0 312.0}
+    interface-peer {eth0 n10}
+    interface-peer {eth1 n1}
+    interface-peer {eth2 n4}
+    interface-peer {eth3 n8}
+    interface-peer {eth4 n9}
+}
+
+node n8 {
+    type router
+    model router
+    network-config {
+	hostname Satelite-2
+	!
+	interface eth3
+	 ip address 10.0.6.1/30
+	!
+	interface eth2
+	 ip address 10.0.4.2/30
+	!
+	interface eth1
+	 ip address 10.0.2.12/24
+	!
+	interface eth0
+	 ip address 10.0.1.12/24
+	!
+    }
+    canvas c1
+    iconcoords {400.0 280.0}
+    labelcoords {400.0 312.0}
+    interface-peer {eth0 n10}
+    interface-peer {eth1 n2}
     interface-peer {eth2 n7}
+    interface-peer {eth3 n9}
+}
+
+node n9 {
+    type router
+    model router
+    network-config {
+	hostname Satelite-3
+	!
+	interface eth3
+	 ip address 10.0.6.2/30
+	!
+	interface eth2
+	 ip address 10.0.5.2/30
+	!
+	interface eth1
+	 ip address 10.0.2.13/24
+	!
+	interface eth0
+	 ip address 10.0.1.13/24
+	!
+    }
+    canvas c1
+    iconcoords {600.0 280.0}
+    labelcoords {600.0 312.0}
+    interface-peer {eth0 n10}
+    interface-peer {eth1 n3}
+    interface-peer {eth2 n7}
+    interface-peer {eth3 n8}
+}
+
+node n10 {
+    type hub
+    network-config {
+	hostname Switch-Central
+	!
+    }
+    canvas c1
+    iconcoords {400.0 165.0}
+    labelcoords {400.0 189.0}
+    interface-peer {e0 n6}
+    interface-peer {e1 n7}
+    interface-peer {e2 n8}
+    interface-peer {e3 n9}
 }
 
 link l1 {
-    jitter 20000
-    ber 3
-    delay 150000
-    nodes {n6 n4}
-    bandwidth 10000000
-}
-
-link l2 {
-    jitter 20000
-    ber 3
-    delay 150000
-    nodes {n6 n5}
-    bandwidth 10000000
-}
-
-link l3 {
-    jitter 15000
-    ber 5
-    delay 100000
-    nodes {n4 n1}
-    bandwidth 5000000
-}
-
-link l4 {
-    jitter 15000
-    ber 5
-    delay 100000
-    nodes {n5 n2}
-    bandwidth 5000000
-}
-
-link l5 {
-    jitter 15000
-    ber 5
-    delay 100000
-    nodes {n5 n3}
-    bandwidth 5000000
-}
-
-link l6 {
+    delay 30000
     jitter 5000
     ber 0.5
-    delay 30000
-    nodes {n7 n6}
+    nodes {n5 n6}
     bandwidth 100000000
 }
 
-link l7 {
+link l2 {
+    delay 10000
+    jitter 2000
+    ber 0.1
+    nodes {n6 n10}
+    bandwidth 1000000000
+}
+
+link l3 {
+    delay 150000
     jitter 10000
-    ber 1
-    delay 50000
-    nodes {n4 n5}
+    ber 3
+    nodes {n10 n7}
+    bandwidth 50000000
+}
+
+link l4 {
+    delay 150000
+    jitter 10000
+    ber 3
+    nodes {n10 n8}
+    bandwidth 50000000
+}
+
+link l5 {
+    delay 150000
+    jitter 10000
+    ber 3
+    nodes {n10 n9}
+    bandwidth 50000000
+}
+
+link l6 {
+    delay 100000
+    jitter 15000
+    ber 5
+    nodes {n7 n1}
     bandwidth 10000000
+}
+
+link l7 {
+    delay 100000
+    jitter 15000
+    ber 5
+    nodes {n7 n4}
+    bandwidth 10000000
+}
+
+link l8 {
+    delay 100000
+    jitter 15000
+    ber 5
+    nodes {n8 n2}
+    bandwidth 10000000
+}
+
+link l9 {
+    delay 100000
+    jitter 15000
+    ber 5
+    nodes {n9 n3}
+    bandwidth 10000000
+}
+
+link l10 {
+    delay 50000
+    jitter 8000
+    ber 1
+    nodes {n7 n8}
+    bandwidth 20000000
+}
+
+link l11 {
+    delay 50000
+    jitter 8000
+    ber 1
+    nodes {n7 n9}
+    bandwidth 20000000
+}
+
+link l12 {
+    delay 50000
+    jitter 8000
+    ber 1
+    nodes {n8 n9}
+    bandwidth 20000000
 }
 
 canvas c1 {

@@ -8,7 +8,7 @@
 
 ## 📖 Resumo do Documento
 
-Este documento define as **4 missões básicas** que os rovers podem executar (CAPTURE_IMAGE, COLLECT_SAMPLE, MEASURE_RADIATION, NAVIGATE_TO_POINT) e a **estrutura de telemetria** enviada continuamente. Cada missão especifica campos obrigatórios (área, tarefa, duração), exemplos JSON completos e validações. A telemetria inclui ID do rover, posição 3D, estado operacional, bateria (0-100%) e velocidade, formando a base dos protocolos ML e TS.
+Este documento define as **4 missões básicas** que os rovers podem executar (CAPTURE_IMAGE, COLLECT_SAMPLE, MEASURE_RADIATION, NAVIGATE_TO_POINT) e a **estrutura de telemetria** enviada continuamente. Cada missão especifica campos obrigatórios (área, tarefa, duração), exemplos JSON completos e validações. A telemetria inclui ID do rover, posição 3D, estado operacional, bateria (0-100%), velocidade e temperatura interna, formando a base dos protocolos ML e TS.
 
 **Funcionalidades:** Definição completa de dados trocados entre Rover ↔ Nave-Mãe via JSON estruturado.
 
@@ -186,9 +186,9 @@ Este documento define as **4 missões básicas** que os rovers podem executar (C
 
 ---
 
-## 🔋 Telemetria com Bateria (Recomendado)
+## 🔋 Telemetria Completa (Recomendado - Com Extras)
 
-**Adicionar campo `battery` para gestão de energia:**
+**Adicionar campos `battery`, `velocity` e `temperature` para gestão de energia e monitorização:**
 
 ```json
 {
@@ -200,7 +200,9 @@ Este documento define as **4 missões básicas** que os rovers podem executar (C
     "z": 45.2
   },
   "status": "IN_MISSION",
-  "battery": 75.5
+  "battery": 75.5,
+  "velocity": 0.5,
+  "temperature": 35.2
 }
 ```
 
@@ -208,6 +210,22 @@ Este documento define as **4 missões básicas** que os rovers podem executar (C
 - Tipo: `float`
 - Range: 0.0 - 100.0 (percentagem)
 - Exemplo: `75.5` significa 75.5% de carga
+
+### **Campo `velocity` (EXTRA):**
+- Tipo: `float`
+- Range: 0.0 - 5.0 (metros por segundo)
+- Exemplo: `0.5` significa 0.5 m/s
+- `0.0` quando parado (IDLE, CHARGING, ERROR)
+- Velocidade atual durante missão ou movimento
+
+### **Campo `temperature` (EXTRA):**
+- Tipo: `float`
+- Range: 20.0 - 50.0 (graus Celsius)
+- Exemplo: `35.2` significa 35.2°C
+- Aumenta durante atividade (máx 50°C)
+- Arrefece quando IDLE ou CHARGING (mín 20°C)
+- Taxa de aquecimento: +0.5°C/s durante missão
+- Taxa de arrefecimento: -0.2°C/s (IDLE), -0.3°C/s (CHARGING)
 
 ### **Lógica de Bateria Básica:**
 
@@ -237,6 +255,35 @@ if battery < 20.0 and status != "IN_MISSION":
 ---
 
 ## 📝 Notas Importantes
+
+### **Campos Extras Implementados:**
+
+| Campo | Tipo | Descrição | Valores |
+|-------|------|-----------|---------|
+| **`battery`** | `float` | Percentagem de carga da bateria | 0.0 - 100.0 |
+| **`velocity`** | `float` | Velocidade atual do rover (m/s) | 0.0 - 5.0 |
+| **`temperature`** | `float` | Temperatura interna do rover (°C) | 20.0 - 50.0 |
+| **`mission`** | `object` | Info da missão ativa (opcional) | Ver estrutura abaixo |
+
+**Comportamento `velocity`:**
+- `0.0`: Rover parado (estados: IDLE, CHARGING, ERROR, ou chegou ao destino)
+- `0.5`: Velocidade normal durante movimento/missão (valor do `movement_speed`)
+- Atualizada automaticamente durante execução da missão
+
+**Comportamento `temperature`:**
+- `20.0°C`: Temperatura base/ambiente (rover em repouso)
+- Aumenta durante atividade: +0.5°C/s durante missões (máximo 50°C)
+- Arrefece quando inativo: -0.2°C/s (IDLE), -0.3°C/s (CHARGING)
+- Simula aquecimento dos sistemas eletrónicos durante operação
+
+**Estrutura de `mission` (quando em missão):**
+```json
+"mission": {
+  "mission_id": "M-001",
+  "type": "CAPTURE_IMAGE",
+  "progress": 45.5
+}
+```
 
 ### **Diferença entre `area` e `position`:**
 
@@ -299,3 +346,33 @@ if battery < 20.0 and status != "IN_MISSION":
 ---
 
 **Última Atualização:** 29 de Outubro de 2025
+
+Ao implementar agora a topologia, os ips são os seguintes, de seguida quero que os verifique para o resto do trabalho para ver se é consistente:
+Ground control - 10.0.5.20 (na ligação com o groundcontrol)
+Mother ship    - 10.0.5.21 (na ligação ao ground control)
+Mother ship    - 10.0.10.20 (não ligação ao switch)
+Satélite1      - 10.0.10.1 na ligação ao switch
+Satélite1      - 10.0.6.2  na ligação ao satélite 2
+Satélite1      - 10.0.2.1 na ligação ao rover1
+Satélite2      - 10.0.6.1  na ligação ao satélite 1
+Satélite2      - 10.0.10.2  na ligação ao switch
+Satélite2      - 10.0.8.2  na ligação ao Satélite 3
+Satélite2      - 10.0.3.1 na ligação ao rover2 
+Satélite2      - 10.0.4.1 na ligação ao rover3 
+Satélite3      - 10.0.8.1  na ligação ao Satélite 2
+Satélite3      - 10.0.10.3 na ligação ao ao Switch
+Satélite3      - 10.0.9.1 na ligaçãp ao rover 4
+Rover1         - 10.0.2.20 na ligação ao satélite 1
+Rover2         - 10.0.3.20 na ligação ao satélite2 
+Rover3         - 10.0.4.20 na ligação ao satélite2 
+Rover4         - 10.0.9.20 na ligação ao satélite3 
+
+
+
+
+
+
+
+
+
+
