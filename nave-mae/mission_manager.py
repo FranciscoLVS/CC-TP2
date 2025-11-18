@@ -25,29 +25,29 @@ class MissionManager:
         "PATROL_AREA"
     ]
     
-    # Configurações por tipo de missão
+    # Configurações por tipo de missão (MODO TESTE RÁPIDO)
     MISSION_CONFIG = {
         "CAPTURE_IMAGE": {
-            "duration": 1800,  # 30 minutos
-            "update_interval": 120,  # 2 minutos
+            "duration": 30,  # 30 segundos (TESTE - produção: 1800)
+            "update_interval": 10,  # 10 segundos (TESTE - produção: 120)
             "task_params": ["resolution", "num_photos"],
             "area_size": 50  # 50x50 metros
         },
         "COLLECT_SAMPLE": {
-            "duration": 2400,  # 40 minutos
-            "update_interval": 180,  # 3 minutos
+            "duration": 40,  # 40 segundos (TESTE - produção: 2400)
+            "update_interval": 10,  # 10 segundos (TESTE - produção: 180)
             "task_params": ["sample_type", "quantity"],
             "area_size": 10  # 10x10 metros
         },
         "MEASURE_RADIATION": {
-            "duration": 3000,  # 50 minutos
-            "update_interval": 300,  # 5 minutos
+            "duration": 50,  # 50 segundos (TESTE - produção: 3000)
+            "update_interval": 10,  # 10 segundos (TESTE - produção: 300)
             "task_params": ["measurement_type", "accuracy"],
             "area_size": 100  # 100x100 metros
         },
         "PATROL_AREA": {
-            "duration": 3600,  # 60 minutos
-            "update_interval": 240,  # 4 minutos
+            "duration": 60,  # 60 segundos (TESTE - produção: 3600)
+            "update_interval": 10,  # 10 segundos (TESTE - produção: 240)
             "task_params": ["patrol_pattern", "num_waypoints"],
             "area_size": 200  # 200x200 metros
         }
@@ -70,9 +70,8 @@ class MissionManager:
         
         print("[MissionManager] Inicializado")
         
-        # Gerar missões iniciais
-        if auto_generate:
-            self._generate_initial_missions()
+        # Gerar missões iniciais SEMPRE (independente de auto_generate)
+        self._generate_initial_missions()
     
     def _generate_initial_missions(self):
         """Gerar missões iniciais para preencher a fila"""

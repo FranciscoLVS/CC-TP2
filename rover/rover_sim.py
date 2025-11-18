@@ -18,11 +18,12 @@ class RoverSimulator:
     """Simulador de Rover com bateria, GPS e execução de missões"""
     
     # Configurações de bateria por tipo de missão (% por segundo)
+    # MODO TESTE: Ajustado para que todas as missões sejam possíveis com 100% bateria
     BATTERY_DRAIN = {
-        "CAPTURE_IMAGE": 0.05,      # 0.05% por segundo (leve)
-        "COLLECT_SAMPLE": 0.08,     # 0.08% por segundo (médio)
-        "MEASURE_RADIATION": 0.03,  # 0.03% por segundo (muito leve)
-        "PATROL_AREA": 0.10         # 0.10% por segundo (pesado)
+        "CAPTURE_IMAGE": 1.0,      # 1% por segundo (30s = 30% bateria) - Leve
+        "COLLECT_SAMPLE": 1.2,     # 1.2% por segundo (40s = 48% bateria) - Média
+        "MEASURE_RADIATION": 0.8,  # 0.8% por segundo (50s = 40% bateria) - Leve
+        "PATROL_AREA": 1.5         # 1.5% por segundo (60s = 90% bateria) - Pesada
     }
     
     # Estados possíveis
@@ -68,15 +69,13 @@ class RoverSimulator:
         
         Args:
             mission: Dicionário com dados da missão
+        
+        Note:
+            A validação de bateria suficiente é feita no ml_Client_binary.py
+            antes de aceitar a missão. Este método assume que a bateria é suficiente.
         """
         if self.status != "IDLE" and self.status != "WAITING_MISSION":
             print(f"[{self.rover_id}] ⚠️ Não pode iniciar missão - status={self.status}")
-            return False
-        
-        # Verificar bateria
-        if self.battery < self.battery_min:
-            print(f"[{self.rover_id}] ⚠️ Bateria baixa ({self.battery:.1f}%) - precisa recarregar")
-            self.status = "CHARGING"
             return False
         
         self.current_mission = mission
@@ -121,11 +120,11 @@ class RoverSimulator:
         # 3. Aumentar temperatura durante atividade (máx 50°C)
         self.temperature = min(50.0, self.temperature + 0.5 * delta_time)
         
-        # 4. Verificar bateria crítica
-        if self.battery < self.battery_min:
-            print(f"\n[{self.rover_id}] ⚠️ BATERIA CRÍTICA: {self.battery:.1f}%")
-            print(f"[{self.rover_id}] Abortando missão...")
-            self.status = "CHARGING"
+        # 4. Verificar bateria crítica (proteção redundante - não deve acontecer)
+        if self.battery <= 0:
+            print(f"\n[{self.rover_id}] ⚠️ BATERIA ESGOTADA: {self.battery:.1f}%")
+            print(f"[{self.rover_id}] ❌ ERRO: Missão aceita sem bateria suficiente!")
+            self.status = "ERROR"
             return False
         
         # 5. Calcular progresso baseado no tempo

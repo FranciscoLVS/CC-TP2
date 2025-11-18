@@ -1,0 +1,433 @@
+"""
+MissionLink Client - Cliente UDP para Rover (PROTOCOLO BINÁRIO)
+Trabalho Prático 2 - Comunicações por Computador
+Fase 3 - MissionLink (UDP) com encoding binário
+
+Este cliente implementa:
+- Protocolo UDP BINÁRIO com fiabilidade
+- Comportamento IDLE-only (só pede missão quando IDLE)
+- REQUEST_MISSION, MISSION_UPDATE, MISSION_COMPLETE
+- Integração com RoverSimulator
+"""
+import socket
+import time
+import sys
+from rover_sim import RoverSimulator
+from utils_binary import (
+    decode_message, encode_request_mission, encode_mission_update,
+    encode_mission_complete, encode_ack, get_timestamp, HEADER_SIZE
+)
+
+# Configurações
+ML_PORT_MOTHERSHIP = 5000
+ML_TIMEOUT = 3.0  # segundos
+ML_MAX_RETRIES = 5
+BUFFER_SIZE = 2048  # bytes
+UPDATE_INTERVAL = 10  # segundos entre updates (padrão: 120 para produção, 10 para testes)
+
+
+class MissionLinkClient:
+    """Cliente MissionLink (UDP) para Rover"""
+    
+    def __init__(self, rover_id, mothership_ip, mothership_port=ML_PORT_MOTHERSHIP):
+        """
+        Inicializar cliente ML
+        
+        Args:
+            rover_id: ID do rover (ex: R-001)
+            mothership_ip: IP da Nave-Mãe
+            mothership_port: Porta UDP da Nave-Mãe
+        """
+        self.rover_id = rover_id
+        self.mothership_ip = mothership_ip
+        self.mothership_port = mothership_port
+        self.seq_num = 0
+        
+        # Criar socket UDP
+        self.socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.socket.settimeout(ML_TIMEOUT)
+        
+        # Criar simulador
+        self.simulator = RoverSimulator(rover_id, initial_battery=100.0)
+        
+        # Estado
+        self.current_mission = None
+        self.last_update_time = 0
+        
+        print(f"[{self.rover_id}] Cliente ML iniciado (BINÁRIO)")
+        print(f"[{self.rover_id}] Nave-Mãe: {mothership_ip}:{mothership_port}")
+    
+    def _next_seq_num(self):
+        """Incrementar e retornar próximo número de sequência"""
+        self.seq_num += 1
+        return self.seq_num
+    
+    def _send_packet(self, packet):
+        """
+        Enviar pacote binário UDP
+        
+        Args:
+            packet: bytes
+        """
+        self.socket.sendto(packet, (self.mothership_ip, self.mothership_port))
+    
+    def _receive_with_timeout(self, timeout=ML_TIMEOUT):
+        """
+        Receber mensagem com timeout
+        
+        Args:
+            timeout: Timeout em segundos
+        
+        Returns:
+            Dict ou None se timeout
+        """
+        try:
+            self.socket.settimeout(timeout)
+            data, addr = self.socket.recvfrom(BUFFER_SIZE)
+            message = decode_message(data)
+            
+            msg_type = message.get('type')
+            seq_num = message.get('seq_num', 'N/A')
+            print(f"[{self.rover_id}] ← Nave-Mãe | {msg_type} | seq={seq_num}")
+            
+            return message
+        
+        except socket.timeout:
+            print(f"[{self.rover_id}] ⏱️ Timeout ({timeout}s)")
+            return None
+        except ValueError as e:
+            print(f"[{self.rover_id}] ❌ Erro ao descodificar: {e}")
+            return None
+        except Exception as e:
+            print(f"[{self.rover_id}] ❌ Erro: {e}")
+            return None
+    
+    def request_mission(self):
+        """
+        Pedir nova missão à Nave-Mãe
+        
+        Returns:
+            bool: True se missão atribuída
+        """
+        print(f"\n[{self.rover_id}] 📤 Pedindo nova missão (status={self.simulator.status})...")
+        
+        # Enviar REQUEST_MISSION
+        seq_num = self._next_seq_num()
+        packet = encode_request_mission(self.rover_id, seq_num, get_timestamp())
+        
+        for attempt in range(1, ML_MAX_RETRIES + 1):
+            print(f"[{self.rover_id}] → Nave-Mãe | REQUEST_MISSION | seq={seq_num} | tentativa={attempt}")
+            self._send_packet(packet)
+            
+            # Aguardar MISSION_ASSIGNMENT ou NACK
+            response = self._receive_with_timeout()
+            
+            if response is None:
+                if attempt < ML_MAX_RETRIES:
+                    print(f"[{self.rover_id}] ⚠️ Sem resposta, retransmitindo...")
+                    continue
+                else:
+                    print(f"[{self.rover_id}] ❌ Falha após {ML_MAX_RETRIES} tentativas")
+                    return False
+            
+            if response['type'] == 'NACK':
+                reason = response.get('reason', 'UNKNOWN')
+                print(f"[{self.rover_id}] ❌ NACK recebido: {reason}")
+                return False
+            
+            if response['type'] == 'MISSION_ASSIGNMENT':
+                mission = response['mission']
+                mission_id = mission['mission_id']
+                mission_type = mission['type']
+                mission_duration = mission['duration']
+                
+                # Calcular bateria necessária para completar a missão
+                from rover_sim import RoverSimulator
+                battery_drain_rate = RoverSimulator.BATTERY_DRAIN.get(mission_type, 0.05)  # %/segundo
+                battery_required = battery_drain_rate * mission_duration
+                current_battery = self.simulator.battery
+                
+                # Adicionar margem de segurança de 5%
+                safety_margin = 5.0
+                battery_needed = battery_required + safety_margin
+                
+                print(f"\n[{self.rover_id}] 📊 Análise de Bateria:")
+                print(f"[{self.rover_id}]   Missão: {mission_id} ({mission_type}, {mission_duration}s)")
+                print(f"[{self.rover_id}]   Bateria atual: {current_battery:.1f}%")
+                print(f"[{self.rover_id}]   Bateria necessária: {battery_needed:.1f}% (consumo: {battery_required:.1f}% + margem: {safety_margin:.1f}%)")
+                
+                # Verificar se tem bateria suficiente
+                if current_battery < battery_needed:
+                    deficit = battery_needed - current_battery
+                    
+                    print(f"[{self.rover_id}] ❌ BATERIA INSUFICIENTE! Faltam {deficit:.1f}%")
+                    print(f"[{self.rover_id}] ❌ Rejeitando missão {mission_id} - entrando em modo CHARGING")
+                    
+                    # Enviar ACK para não deixar servidor esperando
+                    ack_packet = encode_ack(response['seq_num'])
+                    self._send_packet(ack_packet)
+                    print(f"[{self.rover_id}] → Nave-Mãe | ACK | seq={response['seq_num']}")
+                    
+                    # Enviar MISSION_COMPLETE ABORTED imediatamente para limpar estado do servidor
+                    seq_num = self._next_seq_num()
+                    complete_packet = encode_mission_complete(
+                        self.rover_id, mission_id, "ABORTED", seq_num, get_timestamp()
+                    )
+                    self._send_packet(complete_packet)
+                    print(f"[{self.rover_id}] → Nave-Mãe | MISSION_COMPLETE | ABORTED (bateria insuficiente)")
+                    
+                    # Aguardar ACK do COMPLETE
+                    response_ack = self._receive_with_timeout(timeout=2.0)
+                    if response_ack and response_ack['type'] == 'ACK':
+                        print(f"[{self.rover_id}] ✅ Rejeição confirmada pela Nave-Mãe")
+                    
+                    # Mudar para modo CHARGING
+                    self.simulator.status = "CHARGING"
+                    return False
+                
+                print(f"[{self.rover_id}] ✅ Bateria suficiente! Aceitando missão...")
+                
+                # Enviar ACK
+                ack_packet = encode_ack(response['seq_num'])
+                self._send_packet(ack_packet)
+                print(f"[{self.rover_id}] → Nave-Mãe | ACK | seq={response['seq_num']}")
+                
+                # Iniciar missão
+                mission = response['mission']
+                self.current_mission = mission
+                self.simulator.start_mission(mission)
+                self.last_update_time = time.time()  # Inicializar tempo do primeiro update
+                
+                print(f"\n[{self.rover_id}] 🚀 Missão iniciada: {mission['mission_id']}")
+                print(f"[{self.rover_id}] Tipo: {mission['type']}")
+                print(f"[{self.rover_id}] Duração: {mission['duration']}s")
+                print(f"[{self.rover_id}] Alvo: ({mission['target']['x']:.1f}, {mission['target']['y']:.1f})")
+                print(f"[{self.rover_id}] ✅ Missão {mission['mission_id']} recebida!")
+                
+                return True
+        
+        return False
+    
+    def send_mission_update(self):
+        """
+        Enviar update de progresso
+        
+        Returns:
+            bool: True se ACK recebido
+        """
+        if self.current_mission is None:
+            return False
+        
+        mission_id = self.current_mission['mission_id']
+        progress = int(self.simulator.mission_progress)
+        
+        print(f"\n[{self.rover_id}] 📊 Update periódico: {progress}%")
+        
+        # Enviar MISSION_UPDATE
+        seq_num = self._next_seq_num()
+        packet = encode_mission_update(
+            self.rover_id, mission_id, progress, seq_num, get_timestamp()
+        )
+        
+        for attempt in range(1, ML_MAX_RETRIES + 1):
+            print(f"[{self.rover_id}] → Nave-Mãe | MISSION_UPDATE | seq={seq_num}")
+            self._send_packet(packet)
+            
+            # Aguardar ACK
+            response = self._receive_with_timeout()
+            
+            if response is None:
+                if attempt < ML_MAX_RETRIES:
+                    print(f"[{self.rover_id}] ⚠️ Sem ACK, retransmitindo...")
+                    continue
+                else:
+                    print(f"[{self.rover_id}] ❌ Falha após {ML_MAX_RETRIES} tentativas")
+                    return False
+            
+            if response['type'] == 'ACK':
+                return True
+            elif response['type'] == 'NACK':
+                reason = response.get('reason', 'UNKNOWN')
+                print(f"[{self.rover_id}] ❌ NACK recebido: {reason}")
+                return False
+        
+        return False
+    
+    def send_mission_complete(self, result):
+        """
+        Enviar conclusão de missão
+        
+        Args:
+            result: 'SUCCESS', 'FAILED' ou 'ABORTED'
+        
+        Returns:
+            bool: True se ACK recebido
+        """
+        if self.current_mission is None:
+            return False
+        
+        mission_id = self.current_mission['mission_id']
+        
+        print(f"\n[{self.rover_id}] 🏁 Enviando MISSION_COMPLETE...")
+        
+        # Enviar MISSION_COMPLETE
+        seq_num = self._next_seq_num()
+        packet = encode_mission_complete(
+            self.rover_id, mission_id, result, seq_num, get_timestamp()
+        )
+        
+        for attempt in range(1, ML_MAX_RETRIES + 1):
+            print(f"[{self.rover_id}] → Nave-Mãe | MISSION_COMPLETE | seq={seq_num}")
+            self._send_packet(packet)
+            
+            # Aguardar ACK
+            response = self._receive_with_timeout()
+            
+            if response is None:
+                if attempt < ML_MAX_RETRIES:
+                    print(f"[{self.rover_id}] ⚠️ Sem ACK, retransmitindo...")
+                    continue
+                else:
+                    print(f"[{self.rover_id}] ❌ Falha após {ML_MAX_RETRIES} tentativas")
+                    return False
+            
+            if response['type'] == 'ACK':
+                print(f"[{self.rover_id}] ✅ COMPLETE confirmado pela Nave-Mãe")
+                print(f"[{self.rover_id}] Status: {self.simulator.status} - pode pedir nova missão")
+                self.current_mission = None
+                self.last_update_time = 0
+                return True
+            elif response['type'] == 'NACK':
+                reason = response.get('reason', 'UNKNOWN')
+                print(f"[{self.rover_id}] ❌ NACK recebido: {reason}")
+                # Se servidor não reconhece missão, limpar estado local
+                if reason == 'UNKNOWN_MISSION':
+                    print(f"[{self.rover_id}] ⚠️ Servidor não reconhece missão, limpando estado local")
+                    self.current_mission = None
+                    self.last_update_time = 0
+                return False
+        
+        return False
+    
+    def run(self):
+        """Loop principal do cliente"""
+        print("\n" + "=" * 70)
+        print(f"🤖 ROVER {self.rover_id} ATIVO (PROTOCOLO BINÁRIO)")
+        print("=" * 70)
+        print(f"Comportamento: IDLE-only REQUEST_MISSION")
+        print(f"Nave-Mãe: {self.mothership_ip}:{self.mothership_port}")
+        print(f"Encoding: BINÁRIO (struct + CRC32)")
+        print("=" * 70)
+        print()
+        
+        while True:
+            try:
+                time.sleep(1)  # Tick de 1 segundo
+                
+                # ============================================================
+                # ESTADO: IDLE
+                # ============================================================
+                if self.simulator.status == "IDLE":
+                    # ✅ SÓ AQUI PODE PEDIR MISSÃO!
+                    print(f"[{self.rover_id}] Status: IDLE - ✅ Pode pedir missão")
+                    
+                    if self.request_mission():
+                        # Missão atribuída, mudar para IN_MISSION
+                        continue
+                    else:
+                        # Falhou, tentar outra vez em 5 segundos
+                        time.sleep(5)
+                
+                # ============================================================
+                # ESTADO: IN_MISSION
+                # ============================================================
+                elif self.simulator.status == "IN_MISSION":
+                    # ❌ NÃO PODE PEDIR MISSÃO! Executa a atual
+                    
+                    # Verificar se ainda temos missão (pode ter sido limpa após COMPLETE)
+                    if self.current_mission is None:
+                        print(f"[{self.rover_id}] ⚠️ Status IN_MISSION mas sem missão ativa, aguardando...")
+                        time.sleep(1)
+                        continue
+                    
+                    # Executar passo da missão
+                    still_running = self.simulator.execute_mission(delta_time=1.0)
+                    
+                    # Enviar update periódico
+                    now = time.time()
+                    update_interval = self.current_mission.get('update_interval', UPDATE_INTERVAL)
+                    time_since_last = now - self.last_update_time
+                    
+                    # Debug: mostrar progresso
+                    if int(time_since_last) % 5 == 0 and time_since_last > 0:  # A cada 5 segundos
+                        print(f"[{self.rover_id}] ⏱️ Progresso: {self.simulator.mission_progress:.1f}% | Próximo update em: {update_interval - time_since_last:.0f}s")
+                    
+                    if time_since_last >= update_interval:
+                        self.send_mission_update()
+                        self.last_update_time = now
+                    
+                    # Verificar se missão completou
+                    if not still_running:
+                        mission_id = self.current_mission['mission_id']
+                        
+                        if self.simulator.status == "CHARGING":
+                            # Abortada por bateria
+                            print(f"\n[{self.rover_id}] ⚠️ Missão {mission_id} ABORTADA (bateria baixa)!")
+                            self.simulator.complete_mission("ABORTED")  # Atualizar status do simulador
+                            self.send_mission_complete("ABORTED")
+                        else:
+                            # Completa com sucesso
+                            print(f"\n[{self.rover_id}] ✅ Missão {mission_id} COMPLETA!")
+                            self.simulator.complete_mission("SUCCESS")  # Atualizar status do simulador
+                            self.send_mission_complete("SUCCESS")
+                    
+                    time.sleep(1)
+                
+                elif self.simulator.status == "CHARGING":
+                    # Carregar bateria
+                    old_battery = self.simulator.battery
+                    self.simulator.battery = min(100.0, self.simulator.battery + self.simulator.charging_rate)
+                    print(f"[{self.rover_id}] 🔋 Carregando bateria: {old_battery:.1f}% → {self.simulator.battery:.1f}%")
+                    
+                    # Se bateria cheia, voltar para IDLE
+                    if self.simulator.battery >= 100.0:
+                        print(f"[{self.rover_id}] ✅ Bateria recarregada: 100%")
+                        self.simulator.status = "IDLE"
+                    
+                    time.sleep(1)  # Carregar a cada segundo
+                
+                elif self.simulator.status == "ERROR":
+                    print(f"[{self.rover_id}] ❌ ERRO CRÍTICO")
+                    break
+                
+                else:
+                    time.sleep(1)
+            
+            except KeyboardInterrupt:
+                print(f"\n[{self.rover_id}] Encerrando cliente...")
+                break
+            except Exception as e:
+                print(f"[{self.rover_id}] ❌ Erro: {e}")
+                import traceback
+                traceback.print_exc()
+                time.sleep(5)
+
+
+def main():
+    """Entry point"""
+    if len(sys.argv) < 3:
+        print("Uso: python3 ml_Client_binary.py <rover_id> <mothership_ip> [mothership_port]")
+        print("Exemplo: python3 ml_Client_binary.py R-001 127.0.0.1 5000")
+        sys.exit(1)
+    
+    rover_id = sys.argv[1]
+    mothership_ip = sys.argv[2]
+    mothership_port = int(sys.argv[3]) if len(sys.argv) > 3 else ML_PORT_MOTHERSHIP
+    
+    # Criar e executar cliente
+    client = MissionLinkClient(rover_id, mothership_ip, mothership_port)
+    client.run()
+
+
+if __name__ == "__main__":
+    main()

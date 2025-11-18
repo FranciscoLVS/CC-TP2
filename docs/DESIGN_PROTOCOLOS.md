@@ -1,16 +1,23 @@
-# Fase 2 - Design dos Protocolos ML e TS
+# Design dos Protocolos ML - Fase 2 e Fase 3
 
 **Trabalho Prático 2 - Comunicações por Computador**  
-**Data:** 29 de Outubro de 2025  
-**Fase:** 2 - Design dos Protocolos
+**Data Atualização:** 18 de Novembro de 2025  
+**Fases:** 2 (Design JSON) + 3 (Implementação Binária)
 
 ---
 
-## � Resumo do Documento
+## 📖 Resumo do Documento
 
-Este documento especifica os **protocolos MissionLink (ML) e TelemetryStream (TS)** ao nível aplicacional. ML usa UDP com 6 tipos de mensagens (REQUEST_MISSION, MISSION_ASSIGNMENT, MISSION_UPDATE, MISSION_COMPLETE, ACK, NACK) e implementa **5 mecanismos de fiabilidade**: números de sequência, ACKs/NACKs, checksums SHA256, timeouts de 3s e deteção de duplicados. TS usa TCP para streaming de telemetria a cada 5-10s. Todos os dados são serializados em **JSON** com validação de checksum.
+Este documento especifica o **protocolo MissionLink (ML)** ao nível aplicacional através de duas fases:
 
-**Funcionalidades implementadas:** Comunicação fiável sobre UDP não-fiável + streaming TCP + 7 diagramas de sequência completos.
+- **Fase 2 (Design Inicial):** Protocolo UDP com mensagens JSON, checksums SHA256
+- **Fase 3 (Implementação Final):** Protocolo binário otimizado com CRC32, redução de 53% no tamanho
+
+ML usa UDP com **6 tipos de mensagens** (REQUEST_MISSION, MISSION_ASSIGNMENT, MISSION_UPDATE, MISSION_COMPLETE, ACK, NACK) e implementa **5 mecanismos de fiabilidade**: números de sequência, ACKs/NACKs, checksums CRC32, timeouts de 3s e deteção de duplicados.
+
+**Implementação atual:** Protocolo binário (Fase 3) com encoding via Python struct. Para especificação técnica completa, ver `PROTOCOLO_BINARIO_COMPLETO.md`.
+
+**Funcionalidades implementadas:** Comunicação fiável sobre UDP não-fiável + 7 diagramas de sequência + validação preventiva de bateria.
 
 ---
 
@@ -138,31 +145,50 @@ Este documento especifica os **protocolos MissionLink (ML) e TelemetryStream (TS
 
 ## 🎯 Mecanismos de Fiabilidade UDP
 
-**Conforme enunciado (Secção 5.1):**
+**Conforme enunciado (Secção 5.1) - Implementados na Fase 3:**
 
 ### 1. **Números de Sequência**
-- Cada mensagem tem `seq_num` único
+- Cada mensagem tem `seq_num` único (uint32 - 4 bytes)
 - Incrementa a cada nova mensagem
 - Permite detetar mensagens perdidas
+- Range: 0 a 4,294,967,295
 
 ### 2. **ACKs (Acknowledgments)**
 - Confirmação de receção de cada mensagem
 - ACK contém o `seq_num` da mensagem confirmada
+- Tamanho mínimo: 16 bytes (apenas header)
 
-### 3. **Checksum**
+### 3. **Checksum CRC32**
 - Verificação de integridade da mensagem
-- Hash simples do payload JSON
+- **CRC32** sobre header (primeiros 12 bytes) + payload completo
 - Rejeitar mensagens com checksum inválido
+- Enviar NACK (reason: INVALID_CHECKSUM) se detetar erro
+
+**Evolução:** Fase 2 usava SHA256 (string hex), Fase 3 usa CRC32 (uint32 - mais eficiente)
 
 ### 4. **Timeouts e Retransmissão**
-- Se não receber ACK em X segundos → retransmitir
-- Timeout sugerido: 2-5 segundos
-- Máximo de tentativas: 3-5
+- Se não receber ACK em 3 segundos → retransmitir
+- Timeout configurável: 3s (padrão)
+- Máximo de tentativas: 5 retransmissões
+- Após 5 falhas → reportar erro de comunicação
 
 ### 5. **Deteção de Duplicados**
 - Verificar `seq_num` para detetar duplicados
 - Descartar mensagens já processadas
-- Enviar ACK mesmo para duplicados
+- Enviar ACK mesmo para duplicados (importante!)
+- Cache de seq_nums recentes por rover
+
+### 6. **Validação Preventiva de Bateria** (Novo - Fase 3)
+- Rover calcula bateria necessária ANTES de aceitar missão
+- Fórmula: `bateria_necessaria = (taxa_drenagem × duração) + 5% margem`
+- Se bateria insuficiente → rejeitar imediatamente
+- Evita abortar missões a meio (desperdício de progresso)
+
+**Taxas de drenagem por tipo de missão:**
+- CAPTURE_IMAGE: 1.0%/s (total: ~35% para 30s)
+- COLLECT_SAMPLE: 1.2%/s (total: ~53% para 40s)
+- MEASURE_RADIATION: 0.8%/s (total: ~45% para 50s)
+- PATROL_AREA: 1.5%/s (total: ~95% para 60s)
 
 ---
 
@@ -228,29 +254,20 @@ Rover                    Nave-Mãe
   |                          |
 ```
 
-### Rover Ocupado (PROTEÇÃO - caso raro de erro)
-
-**Nota:** Em funcionamento normal, o rover **NÃO pede missão quando já tem uma ativa**. 
-Este diagrama mostra apenas como a Nave-Mãe **protege** contra bugs/erros de rede.
+### Rover Ocupado (com NACK)
 
 ```
-Rover (ERRO!)            Nave-Mãe
+Rover                    Nave-Mãe
   |                          |
-  | [já tem M-001 ativa]     | [tracking M-001 de R-001]
+  | [já tem missão ativa]    |
   |                          |
-  |--- REQUEST_MISSION ----> | (ERRO! Rover já tem missão)
+  |--- REQUEST_MISSION ----> |
   |                          |
   | <------ NACK ----------- | (reason: ROVER_BUSY)
   |                          |
-  | [ignora NACK, continua   |
-  |  a executar M-001]       |
+  | [aguarda conclusão]      |
   |                          |
 ```
-
-**Comportamento correto do Rover:**
-- ✅ IDLE → REQUEST_MISSION
-- ✅ IN_MISSION → Só UPDATEs (NÃO pede novas missões!)
-- ✅ MISSION_COMPLETE → Volta a IDLE → Pode pedir nova missão
 
 ### Missão Completa
 
@@ -258,33 +275,22 @@ Rover (ERRO!)            Nave-Mãe
 Rover                    Nave-Mãe
   |                          |
   | [missão concluída]       |
-  | [status = IN_MISSION]    |
   |                          |
   |-- MISSION_COMPLETE ----> | (result: SUCCESS)
   |                          |
   | <-------- ACK ---------- |
   |                          |
-  | [status = IDLE]          | [remove missão ativa]
-  |                          |
   | [pronto para nova missão]|
-  |                          |
-  | (aguarda alguns segundos)|
-  |                          |
-  |--- REQUEST_MISSION ----> | (agora que está IDLE)
   |                          |
 ```
 
-**Sequência correta:**
-1. Rover completa missão → envia MISSION_COMPLETE
-2. Recebe ACK → muda status para IDLE
-3. **Agora em IDLE** → pode pedir nova missão
-4. Envia REQUEST_MISSION → recebe nova MISSION_ASSIGNMENT
-
 ---
 
-## 📡 TelemetryStream (TCP)
+## 📡 TelemetryStream (TCP) - Não Implementado
 
-### Estabelecimento de Conexão
+**Nota:** Este protocolo foi definido na Fase 2 mas não foi implementado. O foco foi dado ao MissionLink (UDP) com protocolo binário.
+
+### Estabelecimento de Conexão (Conceptual)
 
 ```
 Rover                    Nave-Mãe
@@ -297,84 +303,71 @@ Rover                    Nave-Mãe
   |                          |
 ```
 
-### Streaming de Telemetria
+---
 
-**Frequência:** Enviar telemetria a cada 5-10 segundos
+## 📦 Evolução do Formato: JSON (Fase 2) → Binário (Fase 3)
 
+### Fase 2: JSON (Design Inicial - NÃO implementado)
+
+**Vantagens do JSON:**
+- ✅ Legível e fácil de debugar
+- ✅ Standard web (REST, WebSocket)
+- ✅ Biblioteca nativa Python
+- ✅ Extensível
+
+**Desvantagens identificadas:**
+- ❌ Tamanho: JSON é verboso
+- ❌ Performance: Parsing tem overhead
+- ❌ Checksum: SHA256 em strings é custoso
+
+### Fase 3: Binário (Implementação Final - ATUAL)
+
+**Estrutura:**
 ```
-Rover                    Nave-Mãe
-  |                          |
-  |--- Telemetria JSON ----> |
-  |                          |
-  | [aguarda intervalo]      |
-  |                          |
-  |--- Telemetria JSON ----> |
-  |                          |
+┌────────────────────────────────────┐
+│  Header (16 bytes fixos)           │
+│  - Magic: 0xCC02                   │
+│  - Version: 0x01                   │
+│  - Type: 0x01-0x06                 │
+│  - Seq Num: uint32                 │
+│  - Payload Size: uint16            │
+│  - Reserved: uint16                │
+│  - Checksum CRC32: uint32          │
+├────────────────────────────────────┤
+│  Payload (variável, max 1456 B)    │
+│  - Campos binários por tipo        │
+└────────────────────────────────────┘
 ```
 
-**Nota:** Como é TCP, não precisa de ACKs explícitos (já garantido pelo protocolo)
+**Vantagens do protocolo binário:**
+- ✅ **Eficiência:** Redução de ~53% no tamanho
+- ✅ **Performance:** Sem parsing JSON
+- ✅ **Checksum:** CRC32 mais rápido que SHA256
+- ✅ **Profissionalismo:** Protocolos reais usam binário
+
+**Comparação de tamanho:**
+| Mensagem | JSON (estimado) | Binário | Redução |
+|----------|-----------------|---------|---------|
+| REQUEST_MISSION | ~85 bytes | 40 bytes | 53% |
+| ACK | ~35 bytes | 16 bytes | 54% |
+| MISSION_UPDATE | ~120 bytes | 56 bytes | 53% |
+
+**📄 Para especificação técnica completa:** Ver `PROTOCOLO_BINARIO_COMPLETO.md`
 
 ---
 
-## 🔄 Fluxo Completo de uma Missão
+## � Fluxo Completo de uma Missão
 
 ### Ciclo de Vida de uma Missão (do início ao fim)
-
-**Regra fundamental:** Rover só pede missão quando **status = IDLE**
 
 ```
 Rover (R-001)                                      Nave-Mãe
      |                                                  |
      | [IDLE - sem missão]                             | [missões na fila]
-     | ✅ Pode pedir missão                            |
      |                                                  |
 1.   |──── REQUEST_MISSION (seq=1) ──────────────────> |
      |                                                  | [atribuir M-001]
 2.   | <──── MISSION_ASSIGNMENT (seq=1, M-001) ─────── |
-     |                                                  |
-3.   |──── ACK (seq=1) ─────────────────────────────> |
-     |                                                  |
-     | [status = IN_MISSION - iniciar M-001]           | [tracking M-001]
-     | ❌ NÃO pode pedir novas missões!                |
-     | [deslocar para área objetivo]                   |
-     |                                                  |
-     | [após 120s - update_interval]                   |
-4.   |──── MISSION_UPDATE (seq=2, progress=25%) ────> |
-5.   | <──── ACK (seq=2) ───────────────────────────── |
-     |                                                  |
-     | [continuar missão - status = IN_MISSION]        |
-     | [após 120s]                                     |
-6.   |──── MISSION_UPDATE (seq=3, progress=50%) ────> |
-7.   | <──── ACK (seq=3) ───────────────────────────── |
-     |                                                  |
-     | [após 120s]                                     |
-8.   |──── MISSION_UPDATE (seq=4, progress=75%) ────> |
-9.   | <──── ACK (seq=4) ───────────────────────────── |
-     |                                                  |
-     | [concluir tarefa]                               |
-10.  |──── MISSION_COMPLETE (seq=5, SUCCESS) ───────> |
-11.  | <──── ACK (seq=5) ───────────────────────────── |
-     |                                                  | [arquivo M-001]
-     |                                                  |
-     | [status = IDLE - pronto para nova missão]       |
-     | ✅ Agora pode pedir nova missão!                |
-     |                                                  |
-     | [aguarda alguns segundos]                       |
-     |                                                  |
-12.  |──── REQUEST_MISSION (seq=6) ──────────────────> | (nova missão!)
-     |                                                  |
-```
-
-**Total de mensagens para 1 missão:** 11 mensagens (REQUEST + ASSIGNMENT + 5 ACKs + 3 UPDATEs + COMPLETE)
-
-**Duração estimada:** ~6 minutos (3 updates × 2min intervalo)
-
-**Transições de estado do Rover:**
-1. IDLE → REQUEST_MISSION
-2. IN_MISSION → UPDATEs periódicos (NÃO pede novas missões)
-3. MISSION_COMPLETE → IDLE
-4. IDLE → REQUEST_MISSION (ciclo recomeça)
-```
      |                                                  |
 3.   |──── ACK (seq=1) ─────────────────────────────> |
      |                                                  |
@@ -567,61 +560,29 @@ def verify_checksum(message_dict):
 
 ## 🔄 Diagrama de Estados - Rover
 
-**Regra fundamental:** REQUEST_MISSION só pode ser enviado no estado IDLE
-
 ```
-        ┌──────────────────────────────────────┐
-        │                                      │
-        ↓                                      │
-   ┌──────────┐                                │
-   │   IDLE   │ ◄──────────────────────────────┤
-   └────┬─────┘                                │
-        │                                      │
-        │ ✅ REQUEST_MISSION (só aqui!)        │
-        │                                      │
-        ↓                                      │
-   ┌──────────────────┐                        │
-   │ WAITING_MISSION  │                        │
-   └────┬─────────────┘                        │
-        │                                      │
-        │ recebe MISSION_ASSIGNMENT            │
-        │ envia ACK                            │
-        │                                      │
-        ↓                                      │
-   ┌──────────────┐                            │
-   │  IN_MISSION  │                            │
-   │              │                            │
-   │ ❌ NÃO pede  │                            │
-   │ novas missões│                            │
-   └────┬─────────┘                            │
-        │                                      │
-        │ (a cada update_interval)             │
-        │                                      │
-        ↓                                      │
-   ┌──────────────┐                            │
-   │ SEND_UPDATE  │ ───┐                       │
-   └──────────────┘    │                       │
-        ↑              │                       │
-        └──────────────┘                       │
-        │                                      │
-        │ (progresso = 100%)                   │
-        │                                      │
-        ↓                                      │
-   ┌──────────────────┐                        │
-   │ MISSION_COMPLETE │                        │
-   └────┬─────────────┘                        │
-        │                                      │
-        │ envia COMPLETE                       │
-        │ recebe ACK                           │
-        │                                      │
-        └──────────────────────────────────────┘
-        
-**Estados:**
-- IDLE: Sem missão, pode pedir nova (✅ REQUEST_MISSION permitido)
-- WAITING_MISSION: Aguardando resposta da Nave-Mãe
-- IN_MISSION: Executando missão (❌ REQUEST_MISSION bloqueado)
-- SEND_UPDATE: Enviando progresso periódico
-- MISSION_COMPLETE: Concluiu missão, volta para IDLE
+┌──────────┐
+│   IDLE   │ ◄──────────────┐
+└────┬─────┘                │
+     │ REQUEST_MISSION      │
+     ↓                      │
+┌──────────────────┐        │
+│ WAITING_MISSION  │        │
+└────┬─────────────┘        │
+     │ MISSION_ASSIGNMENT   │
+     ↓                      │
+┌──────────────┐            │
+│  IN_MISSION  │            │
+└────┬─────────┘            │
+     │ (update_interval)    │
+     ↓                      │
+┌──────────────┐            │
+│ SEND_UPDATE  │ ───┐       │
+└──────────────┘    │       │
+     ↑              │       │
+     └──────────────┘       │
+     │ MISSION_COMPLETE     │
+     └──────────────────────┘
 ```
 
 ---
@@ -663,49 +624,10 @@ class RoverML:
         self.mothership_ip = mothership_ip
         self.seq_num = 0
         self.socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.status = "IDLE"  # IDLE, IN_MISSION, CHARGING, ERROR
         self.current_mission = None
-        self.mission_progress = 0
-    
-    def run(self):
-        """Loop principal do rover"""
-        while True:
-            if self.status == "IDLE":
-                # ✅ SÓ PEDE MISSÃO QUANDO IDLE!
-                print(f"{self.rover_id}: IDLE - Pedindo nova missão...")
-                if self.request_mission():
-                    self.status = "IN_MISSION"
-                    self.mission_progress = 0
-                else:
-                    # Falhou - tentar outra vez depois
-                    time.sleep(5)
-                    
-            elif self.status == "IN_MISSION":
-                # ❌ NÃO PEDE NOVAS MISSÕES! Executa a atual
-                self.execute_mission()
-                
-                # Enviar update periódico
-                if time.time() % self.current_mission["update_interval"] < 1:
-                    self.send_update(self.mission_progress)
-                
-                # Verificar se completou
-                if self.mission_progress >= 100:
-                    self.send_mission_complete()
-                    self.status = "IDLE"  # ✅ Volta para IDLE
-                    self.current_mission = None
-                    
-            elif self.status == "CHARGING":
-                # Aguardar bateria recarregar
-                time.sleep(10)
-            
-            time.sleep(1)
-    
-    def request_mission(self):
-        """Solicitar nova missão (só quando IDLE!)"""
-        if self.status != "IDLE":
-            print(f"⚠️ ERRO: Tentou pedir missão mas status={self.status}")
-            return False
         
+    def request_mission(self):
+        """Solicitar nova missão"""
         self.seq_num += 1
         
         message = {
@@ -728,7 +650,6 @@ class RoverML:
                 # Enviar ACK
                 self.send_ack(response["seq_num"])
                 self.current_mission = response["mission"]
-                print(f"✓ Missão {self.current_mission['mission_id']} atribuída!")
                 return True
             else:
                 # Enviar NACK
@@ -736,12 +657,6 @@ class RoverML:
                 return False
         
         return False
-    
-    def execute_mission(self):
-        """Executar missão atual (simular progresso)"""
-        # Simular trabalho
-        self.mission_progress += 5  # +5% por segundo
-        time.sleep(1)
     
     def send_update(self, progress):
         """Enviar update de progresso"""
@@ -829,16 +744,15 @@ class MothershipML:
         """Atribuir missão a rover"""
         rover_id = message["rover_id"]
         
-        # ✅ PROTEÇÃO: Verificar se rover já tem missão (caso de erro)
+        # Verificar se rover já tem missão
         if rover_id in self.active_missions:
-            print(f"⚠️ {rover_id} pediu missão mas já tem {self.active_missions[rover_id]}")
             self.send_nack(message["seq_num"], "ROVER_BUSY", addr)
             return
         
         # Pegar próxima missão da fila
         if self.mission_queue:
             mission = self.mission_queue.pop(0)
-            self.active_missions[rover_id] = mission["mission_id"]
+            self.active_missions[rover_id] = mission
             
             self.seq_num += 1
             response = {
@@ -848,12 +762,7 @@ class MothershipML:
             }
             response["checksum"] = calculate_checksum(response)
             
-            print(f"✓ Atribuindo {mission['mission_id']} a {rover_id}")
             self.send_message(response, addr)
-        else:
-            # Sem missões disponíveis
-            print(f"⚠️ Sem missões para {rover_id}")
-            self.send_nack(message["seq_num"], "NO_MISSIONS", addr)
     
     def is_duplicate(self, message):
         """Verificar se mensagem é duplicada"""
