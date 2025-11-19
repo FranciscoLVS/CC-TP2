@@ -13,6 +13,7 @@ import socket
 import time
 import sys
 from rover_sim import RoverSimulator
+from telemetry_client_binary import TelemetryClient
 from utils_binary import (
     decode_message, encode_request_mission, encode_mission_update,
     encode_mission_complete, encode_ack, get_timestamp, HEADER_SIZE
@@ -29,18 +30,19 @@ UPDATE_INTERVAL = 10  # segundos entre updates (padrão: 120 para produção, 10
 class MissionLinkClient:
     """Cliente MissionLink (UDP) para Rover"""
     
-    def __init__(self, rover_id, mothership_ip, mothership_port=ML_PORT_MOTHERSHIP):
+    def __init__(self, rover_id, mothership_ip, ml_port=ML_PORT_MOTHERSHIP, ts_port=None):
         """
-        Inicializar cliente ML
+        Inicializar cliente ML + TS
         
         Args:
             rover_id: ID do rover (ex: R-001)
             mothership_ip: IP da Nave-Mãe
-            mothership_port: Porta UDP da Nave-Mãe
+            ml_port: Porta UDP da Nave-Mãe (MissionLink)
+            ts_port: Porta TCP da Nave-Mãe (TelemetryStream) - se None, TS não é iniciado
         """
         self.rover_id = rover_id
         self.mothership_ip = mothership_ip
-        self.mothership_port = mothership_port
+        self.mothership_port = ml_port
         self.seq_num = 0
         
         # Criar socket UDP
@@ -54,8 +56,24 @@ class MissionLinkClient:
         self.current_mission = None
         self.last_update_time = 0
         
+        # TelemetryStream (TCP) - opcional
+        self.telemetry_client = None
+        if ts_port is not None:
+            try:
+                print(f"[{self.rover_id}] Inicializando TelemetryStream Client...")
+                self.telemetry_client = TelemetryClient(
+                    rover_sim=self.simulator,
+                    nave_host=mothership_ip,
+                    nave_port=ts_port,
+                    interval=2.0  # Enviar telemetria a cada 2 segundos
+                )
+                self.telemetry_client.start()
+                print(f"[{self.rover_id}] ✅ TelemetryStream iniciado: {mothership_ip}:{ts_port}")
+            except Exception as e:
+                print(f"[{self.rover_id}] ⚠️ Erro ao iniciar TelemetryStream: {e}")
+        
         print(f"[{self.rover_id}] Cliente ML iniciado (BINÁRIO)")
-        print(f"[{self.rover_id}] Nave-Mãe: {mothership_ip}:{mothership_port}")
+        print(f"[{self.rover_id}] Nave-Mãe: {mothership_ip}:{ml_port}")
     
     def _next_seq_num(self):
         """Incrementar e retornar próximo número de sequência"""
@@ -405,6 +423,9 @@ class MissionLinkClient:
             
             except KeyboardInterrupt:
                 print(f"\n[{self.rover_id}] Encerrando cliente...")
+                if self.telemetry_client:
+                    print(f"[{self.rover_id}] Parando TelemetryStream...")
+                    self.telemetry_client.stop()
                 break
             except Exception as e:
                 print(f"[{self.rover_id}] ❌ Erro: {e}")
@@ -416,16 +437,18 @@ class MissionLinkClient:
 def main():
     """Entry point"""
     if len(sys.argv) < 3:
-        print("Uso: python3 ml_Client_binary.py <rover_id> <mothership_ip> [mothership_port]")
-        print("Exemplo: python3 ml_Client_binary.py R-001 127.0.0.1 5000")
+        print("Uso: python3 ml_Client_binary.py <rover_id> <mothership_ip> [ml_port] [ts_port]")
+        print("Exemplo (ML apenas): python3 ml_Client_binary.py R-001 127.0.0.1 5000")
+        print("Exemplo (ML + TS):   python3 ml_Client_binary.py R-001 127.0.0.1 5000 5001")
         sys.exit(1)
     
     rover_id = sys.argv[1]
     mothership_ip = sys.argv[2]
-    mothership_port = int(sys.argv[3]) if len(sys.argv) > 3 else ML_PORT_MOTHERSHIP
+    ml_port = int(sys.argv[3]) if len(sys.argv) > 3 else ML_PORT_MOTHERSHIP
+    ts_port = int(sys.argv[4]) if len(sys.argv) > 4 else None
     
     # Criar e executar cliente
-    client = MissionLinkClient(rover_id, mothership_ip, mothership_port)
+    client = MissionLinkClient(rover_id, mothership_ip, ml_port, ts_port)
     client.run()
 
 

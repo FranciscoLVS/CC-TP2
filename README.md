@@ -1,108 +1,214 @@
-# Trabalho Prático 2 - Comunicações por Computador# README - Trabalho Prático 2 - Comunicações por Computador
+# Trabalho Prático 2 - Comunicações por Computador# Trabalho Prático 2 - Comunicações por Computador# README - Trabalho Prático 2 - Comunicações por Computador
 
-## Sistema de Comunicação Rover-Nave para Missões Marcianas
 
-**Universidade do Minho - Licenciatura em Engenharia Informática**  
 
-**Universidade do Minho - 2025/2026**  **Grupo:** PL309  
+## Sistema de Comunicação Rover-Nave para Missões Marcianas## Sistema de Comunicação Rover-Nave para Missões Marcianas
 
-**Curso**: Engenharia Informática  **Ano Letivo:** 2025/2026
 
-**Disciplina**: Comunicações por Computador
 
----
+**Universidade do Minho - Licenciatura em Engenharia Informática**  **Universidade do Minho - Licenciatura em Engenharia Informática**  
 
----
+**Grupo:** PL309  
 
-## 📊 Estado Atual
+**Ano Letivo:** 2025/2026**Universidade do Minho - 2025/2026**  **Grupo:** PL309  
 
-## 📋 Descrição do Projeto
 
-👉 **[VER ESTADO COMPLETO](ESTADO_ATUAL.md)** - Resumo detalhado do progresso
 
-Sistema completo de comunicação entre rovers marcianos e uma nave-mãe orbital, implementando protocolos UDP e TCP para controlo de missões e telemetria em tempo real.
+---**Curso**: Engenharia Informática  **Ano Letivo:** 2025/2026
 
-**Fases Concluídas:**
 
-### Fases do Projeto- ✅ **Fase 1:** Preparação e Ambiente (100%)
 
-- ✅ **Fase 2:** Design dos Protocolos (100%)
+## 📊 Estado Atual do Projeto**Disciplina**: Comunicações por Computador
 
-- ✅ **Fase 1**: Topologia de rede (CORE) com 4 rovers
+
+
+**Fases Concluídas:**---
+
+- ✅ **Fase 1:** Preparação e Ambiente (100%) - Topologia CORE com 4 rovers
+
+- ✅ **Fase 2:** Design dos Protocolos (100%) - MissionLink UDP + TelemetryStream TCP---
+
+- ✅ **Fase 3:** Implementação MissionLink (UDP) - **COMPLETO E VALIDADO** com protocolo binário
+
+- ✅ **Fase 4:** Implementação TelemetryStream (TCP) - **COMPLETO E VALIDADO** com protocolo binário## 📊 Estado Atual
+
+
+
+**Próxima Fase:**## 📋 Descrição do Projeto
+
+- ⏳ **Fase 5:** API de Observação + Ground Control
+
+- ⏳ **Fase 6:** Testes completos na topologia CORE👉 **[VER ESTADO COMPLETO](ESTADO_ATUAL.md)** - Resumo detalhado do progresso
+
+
+
+---Sistema completo de comunicação entre rovers marcianos e uma nave-mãe orbital, implementando protocolos UDP e TCP para controlo de missões e telemetria em tempo real.
+
+
+
+## 📋 Descrição do Projeto**Fases Concluídas:**
+
+
+
+Desenvolvimento de protocolos de comunicação para uma missão espacial simulada, envolvendo:### Fases do Projeto- ✅ **Fase 1:** Preparação e Ambiente (100%)
+
+
+
+- **MissionLink (ML):** Protocolo binário sobre UDP para comunicação crítica de missões (porta 5000)- ✅ **Fase 2:** Design dos Protocolos (100%)
+
+- **TelemetryStream (TS):** Protocolo binário sobre TCP para telemetria contínua (porta 5001)
+
+- **API de Observação:** Interface HTTP/WebSocket para monitorização em tempo real (Fase 5)- ✅ **Fase 1**: Topologia de rede (CORE) com 4 rovers
+
+- **Ground Control:** Aplicação de visualização dos dados da missão (Fase 5)
 
 - ✅ **Fase 2**: Design de protocolos (MissionLink UDP + TelemetryStream TCP)**Próxima Fase:**
 
-- ✅ **Fase 3**: Implementação MissionLink (UDP) - **COMPLETO E VALIDADO**- 🔜 **Fase 3:** Implementação MissionLink (UDP)
+**Características dos Protocolos:**
 
-- ⏳ **Fase 4**: Implementação TelemetryStream (TCP)
+- 🔒 **CRC32** para validação de integridade- ✅ **Fase 3**: Implementação MissionLink (UDP) - **COMPLETO E VALIDADO**- 🔜 **Fase 3:** Implementação MissionLink (UDP)
 
-- ⏳ **Fase 5**: API de Observação + Ground Control---
+- 📦 **Formato binário** eficiente (64-67% menor que JSON)
 
-- ⏳ **Fase 6**: Testes na topologia CORE
+- 🔄 **Reconexão automática** para robustez- ⏳ **Fase 4**: Implementação TelemetryStream (TCP)
 
-## 📋 Descrição do Projeto
+- 🧵 **Multi-threading** para operação paralela
 
----
+- 📊 **Telemetria em tempo real** a cada 2 segundos- ⏳ **Fase 5**: API de Observação + Ground Control---
 
-Desenvolvimento de protocolos de comunicação para uma missão espacial simulada, envolvendo:
 
-## 🚀 Início Rápido- **MissionLink (ML):** Protocolo sobre UDP para comunicação crítica de missões
 
-- **TelemetryStream (TS):** Protocolo sobre TCP para telemetria contínua
+---- ⏳ **Fase 6**: Testes na topologia CORE
 
-### Pré-requisitos- **API de Observação:** Interface HTTP/WebSocket para monitorização em tempo real
 
-- Python 3.8+- **Ground Control:** Aplicação de visualização dos dados da missão
 
-- Rede local ou topologia CORE
+## 🗂️ Estrutura do Projeto## 📋 Descrição do Projeto
 
----
 
-### Executar Servidor (Nave-Mãe)
 
-```bash## 🗂️ Estrutura do Projeto
+```---
 
-cd nave-mae
+CC/Trabalho/
 
-python3 ml_Server.py```
+├── core-config/          # Configuração da topologia COREDesenvolvimento de protocolos de comunicação para uma missão espacial simulada, envolvendo:
 
-```CC/Trabalho/
+│   └── topologia.imn
 
-├── core-config/          # Configuração da topologia CORE
+├── docs/                 # Documentação## 🚀 Início Rápido- **MissionLink (ML):** Protocolo sobre UDP para comunicação crítica de missões
 
-### Executar Rover│   └── topologia.imn
+│   ├── PROTOCOLO_BINARIO_COMPLETO.md  # Especificação MissionLink binário
 
-```bash├── docs/                 # Documentação
+│   ├── TELEMETRY_BINARY.md             # Especificação TelemetryStream binário- **TelemetryStream (TS):** Protocolo sobre TCP para telemetria contínua
 
-cd rover│   ├── fase1_definicoes.md
+│   ├── FASE4_COMPLETA.md               # Documentação Fase 4
 
-python3 ml_Client.py <rover_id> <nave_ip> <nave_port>│   ├── fase2_protocolos.md
+│   └── ...### Pré-requisitos- **API de Observação:** Interface HTTP/WebSocket para monitorização em tempo real
 
-│   ├── fase2_exemplos_codigo.md
+├── tests/                # Scripts de teste
 
-# Exemplo:│   ├── topologia.md
+│   ├── test_server_binary.py- Python 3.8+- **Ground Control:** Aplicação de visualização dos dados da missão
 
-python3 ml_Client.py R-001 127.0.0.1 5000│   └── ips.txt
+│   ├── test_client_binary.py
 
-```├── tests/                # Scripts de teste
+│   └── ...- Rede local ou topologia CORE
 
-│   └── test_connectivity.sh
+├── nave-mae/             # Código servidor Nave-Mãe
+
+│   ├── ml_Server_binary.py---
+
+│   ├── telemetry_server_binary.py
+
+│   ├── mission_manager.py### Executar Servidor (Nave-Mãe)
+
+│   └── utils_binary.py
+
+├── rover/                # Código cliente Rover```bash## 🗂️ Estrutura do Projeto
+
+│   ├── ml_Client_binary.py
+
+│   ├── telemetry_client_binary.pycd nave-mae
+
+│   ├── rover_sim.py
+
+│   └── utils_binary.pypython3 ml_Server.py```
+
+└── ground-control/       # Ground Control (Fase 5)
+
+``````CC/Trabalho/
+
+
+
+---├── core-config/          # Configuração da topologia CORE
+
+
+
+## 🚀 Início Rápido### Executar Rover│   └── topologia.imn
+
+
+
+### Pré-requisitos```bash├── docs/                 # Documentação
+
+- Python 3.8+
+
+- Rede local ou topologia COREcd rover│   ├── fase1_definicoes.md
+
+
+
+### Executar Sistema Completo (MissionLink + TelemetryStream)python3 ml_Client.py <rover_id> <nave_ip> <nave_port>│   ├── fase2_protocolos.md
+
+
+
+**Terminal 1 - Servidor Nave-Mãe:**│   ├── fase2_exemplos_codigo.md
+
+```bash
+
+cd nave-mae# Exemplo:│   ├── topologia.md
+
+python3 ml_Server_binary.py
+
+```python3 ml_Client.py R-001 127.0.0.1 5000│   └── ips.txt
+
+
+
+**Terminal 2 - Rover:**```├── tests/                # Scripts de teste
+
+```bash
+
+cd rover│   └── test_connectivity.sh
+
+python3 ml_Client_binary.py <rover_id> <nave_ip> <ml_port> <ts_port>
 
 ### Testes Rápidos├── nave-mae/             # Código servidor Nave-Mãe (Fase 3+)
 
-```bash│   └── utils.py
+# Exemplo:
+
+python3 ml_Client_binary.py R-001 127.0.0.1 5000 5001```bash│   └── utils.py
+
+```
 
 # Teste completo do ciclo (60 segundos)├── rover/                # Código cliente Rover (Fase 3+)
 
+### Testes Standalone
+
 ./tests/run_full_test.sh│   └── utils.py
 
-├── ground-control/       # Código Ground Control (Fase 5+)
+**Testar apenas TelemetryStream:**
 
-# Teste de conectividade├── Enunciado.md          # Enunciado do trabalho
+```bash├── ground-control/       # Código Ground Control (Fase 5+)
+
+# Terminal 1 - Servidor TS
+
+cd tests# Teste de conectividade├── Enunciado.md          # Enunciado do trabalho
+
+python3 test_server_binary.py
 
 ./tests/test_connectivity.sh├── FASE1_CHECKLIST.md    # Checklist Fase 1
 
-```└── README.md             # Este ficheiro
+# Terminal 2 - Cliente TS
+
+python3 test_client_binary.py```└── README.md             # Este ficheiro
+
+```
 
 ```
 
@@ -110,107 +216,214 @@ python3 ml_Client.py R-001 127.0.0.1 5000│   └── ips.txt
 
 ---
 
-## 📁 Estrutura do Projeto
+## 📚 Documentação
+
+---
+
+### Protocolos
+
+- **[Protocolo MissionLink Binário](docs/PROTOCOLO_BINARIO_COMPLETO.md)** - Especificação completa do ML## 📁 Estrutura do Projeto
+
+- **[Protocolo TelemetryStream Binário](docs/TELEMETRY_BINARY.md)** - Especificação completa do TS
 
 ## 📅 Plano de Trabalho (8 Semanas)
 
-```
+### Fases Implementadas
 
-CC/Trabalho/| Fase | Descrição | Duração | Estado |
+- **[Fase 1 - Preparação](docs/FASE1_PREPARACAO.md)** - Topologia CORE```
+
+- **[Fase 2 - Design](docs/DESIGN_PROTOCOLOS.md)** - Design dos protocolos
+
+- **[Fase 3 - MissionLink](docs/PROTOCOLO_BINARIO_COMPLETO.md)** - Implementação MLCC/Trabalho/| Fase | Descrição | Duração | Estado |
+
+- **[Fase 4 - TelemetryStream](docs/FASE4_COMPLETA.md)** - Implementação TS
 
 ├── README.md                    # Este ficheiro|------|-----------|---------|--------|
 
-├── Enunciado.md                 # Enunciado do trabalho| **1** | Preparação e Ambiente | 1 semana | ✅ Concluída |
+### Testes e Validação
+
+- **[Como Testar](docs/COMO_TESTAR.md)** - Guia de testes├── Enunciado.md                 # Enunciado do trabalho| **1** | Preparação e Ambiente | 1 semana | ✅ Concluída |
+
+- **[Validação Bateria](docs/VALIDACAO_BATERIA.md)** - Validação preventiva de bateria
 
 │| **2** | Design dos Protocolos | 1 semana | 🔜 Próxima |
 
+---
+
 ├── nave-mae/                    # Servidor (Nave-Mãe)| **3** | Implementação MissionLink (UDP) | 2 semanas | ⏳ Pendente |
+
+## 🎯 Funcionalidades Implementadas
 
 │   ├── ml_Server.py            # Servidor MissionLink (UDP)| **4** | Implementação TelemetryStream (TCP) | 1 semana | ⏳ Pendente |
 
-│   ├── mission_manager.py      # Gestor de missões| **5** | API Observação e Ground Control | 1 semana | ⏳ Pendente |
+### MissionLink (UDP - Porta 5000)
 
-│   └── utils.py                # Funções auxiliares| **6** | Integração e Testes | 1 semana | ⏳ Pendente |
+- ✅ Protocolo binário com CRC32│   ├── mission_manager.py      # Gestor de missões| **5** | API Observação e Ground Control | 1 semana | ⏳ Pendente |
 
-│| **7** | Documentação Final | 1 semana | ⏳ Pendente |
+- ✅ Mensagens: REGISTER, MISSION_REQUEST, MISSION_DATA, MISSION_COMPLETE, ERROR
+
+- ✅ Validação preventiva de bateria│   └── utils.py                # Funções auxiliares| **6** | Integração e Testes | 1 semana | ⏳ Pendente |
+
+- ✅ Gestão automática de missões
+
+- ✅ Controlo de timeout e retransmissão│| **7** | Documentação Final | 1 semana | ⏳ Pendente |
+
+- ✅ Simulador de rover completo
 
 ├── rover/                       # Cliente (Rover)
 
-│   ├── ml_Client.py            # Cliente MissionLink (UDP)---
+### TelemetryStream (TCP - Porta 5001)
 
-│   ├── rover_sim.py            # Simulador de rover
+- ✅ Protocolo binário com CRC32│   ├── ml_Client.py            # Cliente MissionLink (UDP)---
 
-│   └── utils.py                # Funções auxiliares## 🛰️ Topologia da Rede
+- ✅ Telemetria contínua (2 segundos)
+
+- ✅ Múltiplos rovers em paralelo│   ├── rover_sim.py            # Simulador de rover
+
+- ✅ Reconexão automática
+
+- ✅ Thread-safe com locks│   └── utils.py                # Funções auxiliares## 🛰️ Topologia da Rede
+
+- ✅ Integração com RoverSimulator
 
 │
 
-├── tests/                       # Scripts de teste```
+### Simulação de Rover
 
-│   ├── run_full_test.sh        # Teste completo do protocolo                        [Satélite-1]
+- ✅ Estados: IDLE, WAITING, IN_MISSION, CHARGING, ERROR├── tests/                       # Scripts de teste```
 
-│   ├── test_connectivity.sh    # Teste de conectividade                       /      ║      \
+- ✅ Consumo realista de bateria (3%/s em missão)
 
-│   └── ml_Client_quicktest.py  # Cliente para testes rápidos    [Ground-Control] - [Nave-Mãe] - [Satélite-2] - [Rover-2]
+- ✅ Movimento e velocidade simulados│   ├── run_full_test.sh        # Teste completo do protocolo                        [Satélite-1]
 
-│                                  \              \
+- ✅ Temperatura variável (40-50°C)
 
-├── docs/                        # Documentação                                   [Rover-1]      [Rover-3]
+- ✅ Progresso de missão detalhado│   ├── test_connectivity.sh    # Teste de conectividade                       /      ║      \
 
-│   ├── fase1/                  # Documentação Fase 1```
 
-│   ├── fase2/                  # Documentação Fase 2
 
-│   ├── fase3/                  # Documentação Fase 3**Elementos:**
+---│   └── ml_Client_quicktest.py  # Cliente para testes rápidos    [Ground-Control] - [Nave-Mãe] - [Satélite-2] - [Rover-2]
 
-│   ├── topologia.md            # Diagrama de rede- 1 Nave-Mãe (servidor)
+
+
+## 📊 Comparação Protocolos│                                  \              \
+
+
+
+| Aspecto | MissionLink (UDP) | TelemetryStream (TCP) |├── docs/                        # Documentação                                   [Rover-1]      [Rover-3]
+
+|---------|-------------------|------------------------|
+
+| **Porta** | 5000 | 5001 |│   ├── fase1/                  # Documentação Fase 1```
+
+| **Protocolo** | UDP | TCP |
+
+| **Formato** | Binário (CRC32) | Binário (CRC32) |│   ├── fase2/                  # Documentação Fase 2
+
+| **Tamanho** | 16+N bytes | 54-75 bytes |
+
+| **Uso** | Comandos críticos | Monitorização contínua |│   ├── fase3/                  # Documentação Fase 3**Elementos:**
+
+| **Frequência** | Sob demanda | A cada 2 segundos |
+
+| **Fiabilidade** | Timeout + retries | TCP garantido |│   ├── topologia.md            # Diagrama de rede- 1 Nave-Mãe (servidor)
+
+| **Prioridade** | Alta | Média |
 
 │   ├── fase2_protocolos.md     # Especificação dos protocolos- 1 Ground Control (cliente API)
 
+---
+
 │   └── ...- 3 Satélites (routers em malha)
+
+## 🛠️ Desenvolvimento
 
 │- 4 Rovers (clientes)
 
-├── core-config/                 # Configurações CORE
+### Próximos Passos (Fase 5)
 
-└── ground-control/              # (Futuro) Interface de controlo---
+1. **API de Observação HTTP/REST**├── core-config/                 # Configurações CORE
 
-```
+   - Endpoint `/rovers` - Lista de rovers conectados
 
-## 🚀 Como Executar (Fase 1)
+   - Endpoint `/missions` - Missões ativas/completas└── ground-control/              # (Futuro) Interface de controlo---
 
----
+   - Endpoint `/telemetry` - Última telemetria de cada rover
 
-### 1. Abrir o CORE
+   - WebSocket para updates em tempo real```
 
-## 🔌 Protocolo MissionLink (UDP)```bash
 
-sudo core-gui
 
-### Porta```
+2. **Ground Control**## 🚀 Como Executar (Fase 1)
 
-- **5000** (UDP)
+   - Aplicação CLI ou Web para visualização
 
-### 2. Carregar a topologia
+   - Mapa de posições dos rovers---
 
-### Tipos de Mensagens```
+   - Gráficos de bateria e temperatura
+
+   - Log de eventos e missões### 1. Abrir o CORE
+
+
+
+3. **Testes em CORE**## 🔌 Protocolo MissionLink (UDP)```bash
+
+   - Deploy completo na topologia
+
+   - Testes com IPs reais (10.0.10.20)sudo core-gui
+
+   - Validação de latência e throughput
+
+   - Teste com 4 rovers simultâneos### Porta```
+
+
+
+---- **5000** (UDP)
+
+
+
+## 👥 Grupo PL309### 2. Carregar a topologia
+
+
+
+**Alunos:**### Tipos de Mensagens```
+
+- [Seus nomes aqui]
 
 File → Open → core-config/topologia.imn
 
-| Tipo | Direção | Descrição |```
+**Universidade do Minho - Engenharia Informática**  
+
+**Disciplina:** Comunicações por Computador  | Tipo | Direção | Descrição |```
+
+**Ano Letivo:** 2025/2026
 
 |------|---------|-----------|
 
+---
+
 | `REQUEST_MISSION` | Rover → Nave | Pedir nova missão (apenas em IDLE) |### 3. Iniciar a sessão
+
+## 📝 Notas
 
 | `MISSION_ASSIGNMENT` | Nave → Rover | Atribuir missão |```
 
-| `MISSION_UPDATE` | Rover → Nave | Update de progresso (periódico) |Clicar no botão "Start" (▶️)
+- Todos os protocolos usam **formato binário** para eficiência
 
-| `MISSION_COMPLETE` | Rover → Nave | Missão concluída |```
+- Implementação completa de **CRC32** para validação| `MISSION_UPDATE` | Rover → Nave | Update de progresso (periódico) |Clicar no botão "Start" (▶️)
+
+- Sistema **thread-safe** para operação paralela
+
+- **Reconexão automática** para robustez| `MISSION_COMPLETE` | Rover → Nave | Missão concluída |```
+
+- Código **limpo e documentado** para manutenção
 
 | `ACK` | Bidirecionado | Confirmação |
 
-| `NACK` | Nave → Rover | Rejeição (com código de erro) |### 4. Testar conectividade
+**Estado:** ✅ **FASE 4 COMPLETA**  
+
+**Última Atualização:** 19 de Novembro de 2025| `NACK` | Nave → Rover | Rejeição (com código de erro) |### 4. Testar conectividade
+
 
 Em cada terminal de nó no CORE:
 

@@ -37,7 +37,8 @@ MSG_TYPES = {
     'MISSION_UPDATE': 0x03,
     'MISSION_COMPLETE': 0x04,
     'ACK': 0x05,
-    'NACK': 0x06
+    'NACK': 0x06,
+    'TELEMETRY': 0x07  # Novo: TelemetryStream
 }
 
 MSG_TYPES_INV = {v: k for k, v in MSG_TYPES.items()}
@@ -430,6 +431,16 @@ def decode_message(data):
     elif msg_type == 'NACK':
         return decode_nack(payload, seq_num)
     
+    elif msg_type == 'TELEMETRY':
+        # Reconstruir pacote completo (header + payload) para decode_telemetry
+        full_packet = data[:HEADER_SIZE + payload_size]
+        telemetry_data = decode_telemetry(full_packet)
+        return {
+            'type': 'TELEMETRY',
+            'seq_num': seq_num,
+            'data': telemetry_data
+        }
+    
     else:
         raise ValueError(f"Tipo de mensagem desconhecido: {msg_type}")
 
@@ -533,6 +544,173 @@ def decode_nack(payload, seq_num):
 def get_timestamp():
     """Retornar timestamp Unix atual"""
     return int(time.time())
+
+
+# ========================
+# TELEMETRY (FASE 4)
+# ========================
+
+def encode_telemetry(rover_id, timestamp, battery, position_x, position_y, 
+                     status, velocity, temperature, mission_id=None, 
+                     mission_type=None, mission_progress=None, seq_num=0):
+    """
+    Codificar mensagem TELEMETRY (binário)
+    
+    Estrutura do Payload (52 bytes fixos):
+      - Rover ID (16 bytes): string fixed
+      - Timestamp (4 bytes): uint32
+      - Battery (4 bytes): float
+      - Position X (4 bytes): float
+      - Position Y (4 bytes): float
+      - Status (1 byte): 0x01=IDLE, 0x02=WAITING, 0x03=IN_MISSION, 0x04=CHARGING, 0x05=ERROR
+      - Velocity (4 bytes): float
+      - Temperature (4 bytes): float
+      - Has Mission (1 byte): 0x00=No, 0x01=Yes
+      - Mission ID (16 bytes): string fixed (se has_mission=1)
+      - Mission Type (1 byte): código do tipo (se has_mission=1)
+      - Mission Progress (4 bytes): float 0-100 (se has_mission=1)
+    
+    Payload total: 53 bytes (sem missão) ou 74 bytes (com missão)
+    
+    Args:
+        rover_id: str - ID do rover
+        timestamp: int - Unix timestamp
+        battery: float - nível bateria 0-100
+        position_x: float - coordenada X
+        position_y: float - coordenada Y
+        status: str - IDLE, WAITING_MISSION, IN_MISSION, CHARGING, ERROR
+        velocity: float - velocidade em m/s
+        temperature: float - temperatura em celsius
+        mission_id: str (opcional) - ID da missão
+        mission_type: str (opcional) - tipo da missão
+        mission_progress: float (opcional) - progresso 0-100
+        seq_num: int - número de sequência
+    
+    Returns:
+        bytes: Pacote binário completo
+    """
+    # Mapear status para código
+    STATUS_CODES = {
+        'IDLE': 0x01,
+        'WAITING_MISSION': 0x02,
+        'IN_MISSION': 0x03,
+        'CHARGING': 0x04,
+        'ERROR': 0x05
+    }
+    status_code = STATUS_CODES.get(status, 0x01)
+    
+    # Determinar se tem missão
+    has_mission = 0x01 if (mission_id and mission_type) else 0x00
+    
+    # Payload base (37 bytes): rover_id(16) + timestamp(4) + battery(4) + pos_x(4) + pos_y(4) + status(1) + velocity(4) + temperature(4)
+    payload = struct.pack(
+        '>16sIfffBff',
+        pack_string(rover_id, 16),
+        timestamp,
+        battery,
+        position_x,
+        position_y,
+        status_code,
+        velocity,
+        temperature
+    )
+    
+    # Adicionar flag has_mission (1 byte)
+    payload += struct.pack('>B', has_mission)
+    
+    # Adicionar dados de missão se existirem (21 bytes)
+    if has_mission:
+        mission_type_code = MISSION_TYPES.get(mission_type, 0x00)
+        payload += struct.pack(
+            '>16sBf',
+            pack_string(mission_id, 16),
+            mission_type_code,
+            mission_progress if mission_progress else 0.0
+        )
+    
+    # Criar header
+    payload_size = len(payload)
+    header = pack_header('TELEMETRY', seq_num, payload_size)
+    
+    # Calcular checksum (header sem checksum + payload)
+    header_without_checksum = header[:-4]
+    checksum = calculate_checksum(header_without_checksum + payload)
+    
+    # Substituir checksum no header
+    header = header[:-4] + struct.pack('>I', checksum)
+    
+    # Pacote completo
+    packet = header + payload
+    
+    return packet
+
+
+def decode_telemetry(data):
+    """
+    Decodificar mensagem TELEMETRY
+    
+    Args:
+        data: bytes - pacote binário completo
+    
+    Returns:
+        dict: Dados da telemetria
+    
+    Raises:
+        ValueError: Se formato inválido
+    """
+    if len(data) < HEADER_SIZE + 42:
+        raise ValueError(f"Pacote TELEMETRY muito pequeno: {len(data)} bytes")
+    
+    payload = data[HEADER_SIZE:]
+    
+    # Desempacotar payload base (42 bytes): rover_id(16) + timestamp(4) + battery(4) + pos_x(4) + pos_y(4) + status(1) + velocity(4) + temperature(4) + has_mission(1)
+    rover_id_bytes, timestamp, battery, pos_x, pos_y, status_code, velocity, temperature, has_mission = struct.unpack(
+        '>16sIfffBffB',
+        payload[:42]
+    )
+    
+    rover_id = unpack_string(rover_id_bytes)
+    
+    # Mapear status code para string
+    STATUS_CODES_INV = {
+        0x01: 'IDLE',
+        0x02: 'WAITING_MISSION',
+        0x03: 'IN_MISSION',
+        0x04: 'CHARGING',
+        0x05: 'ERROR'
+    }
+    status = STATUS_CODES_INV.get(status_code, 'UNKNOWN')
+    
+    telemetry = {
+        'rover_id': rover_id,
+        'timestamp': timestamp,
+        'battery': round(battery, 2),
+        'position': {
+            'x': round(pos_x, 2),
+            'y': round(pos_y, 2)
+        },
+        'status': status,
+        'velocity': round(velocity, 2),
+        'temperature': round(temperature, 1)
+    }
+    
+    # Desempacotar missão se existir
+    if has_mission == 0x01 and len(payload) >= 63:
+        mission_id_bytes, mission_type_code, mission_progress = struct.unpack(
+            '>16sBf',
+            payload[42:63]
+        )
+        
+        mission_id = unpack_string(mission_id_bytes)
+        mission_type = MISSION_TYPES_INV.get(mission_type_code, 'UNKNOWN')
+        
+        telemetry['mission'] = {
+            'mission_id': mission_id,
+            'type': mission_type,
+            'progress': round(mission_progress, 1)
+        }
+    
+    return telemetry
 
 
 # ========================
