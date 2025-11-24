@@ -12,6 +12,7 @@ Este servidor implementa:
 """
 import socket
 import sys
+import time
 from collections import defaultdict
 from mission_manager import MissionManager
 from utils_binary import (
@@ -54,6 +55,9 @@ class MissionLinkServer:
         self.received_seq = defaultdict(list)  # {rover_id: [seq_nums]} para duplicados
         self.rover_addresses = {}  # {rover_id: (ip, port)}
         self.response_cache = {}  # {(rover_id, seq_num): packet} para retransmissões
+        
+        # Tracking de rovers (para API)
+        self.rovers = {}  # {rover_id: {'status': str, 'last_seen': float, 'mission': dict}}
         
         print(f"[ML Server] ✓ Iniciado em {host}:{port}")
         print(f"[ML Server] ✓ Mission Manager ativo")
@@ -123,6 +127,14 @@ class MissionLinkServer:
         # Guardar endereço do rover
         self.rover_addresses[rover_id] = addr
         
+        # Atualizar tracking de rover
+        self.rovers[rover_id] = {
+            'status': 'IDLE',
+            'last_seen': time.time(),
+            'ip': addr[0],
+            'mission': None
+        }
+        
         # Verificar se rover já tem missão ativa
         if self.mission_manager.is_rover_busy(rover_id):
             print(f"[ML Server] ⚠️ ERRO: {rover_id} já tem missão ativa!")
@@ -148,6 +160,14 @@ class MissionLinkServer:
             print(f"[ML Server] ❌ Falha ao atribuir missão a {rover_id}")
             self._send_nack(seq_num, "ROVER_BUSY", addr)
             return
+        
+        # Atualizar tracking de rover
+        self.rovers[rover_id]['status'] = 'IN_MISSION'
+        self.rovers[rover_id]['mission'] = {
+            'mission_id': mission['mission_id'],
+            'type': mission['type'],
+            'progress': 0.0
+        }
         
         # Enviar MISSION_ASSIGNMENT (binário)
         packet = encode_mission_assignment(mission, self._next_seq_num())
@@ -177,6 +197,10 @@ class MissionLinkServer:
         )
         
         if success:
+            # Atualizar tracking
+            if rover_id in self.rovers and self.rovers[rover_id]['mission']:
+                self.rovers[rover_id]['mission']['progress'] = progress
+                self.rovers[rover_id]['last_seen'] = time.time()
             self._send_ack(seq_num, addr)
         else:
             print(f"[ML Server] ⚠️ Missão {mission_id} não encontrada")
@@ -201,6 +225,12 @@ class MissionLinkServer:
         success = self.mission_manager.complete_mission(rover_id, mission_id, result)
         
         if success:
+            # Atualizar tracking de rover para IDLE
+            if rover_id in self.rovers:
+                self.rovers[rover_id]['status'] = 'IDLE'
+                self.rovers[rover_id]['mission'] = None
+                self.rovers[rover_id]['last_seen'] = time.time()
+            
             print(f"[ML Server] ✓ {rover_id} agora IDLE - pode pedir nova missão")
             self._send_ack(seq_num, addr)
         else:
@@ -264,7 +294,11 @@ class MissionLinkServer:
                             print(f"[ML Server] ⚠️ Resposta não encontrada no cache")
                         continue
                     
-                    self.handle_request_mission(message, addr)
+                    try:
+                        self.handle_request_mission(message, addr)
+                    except Exception as e:
+                        print(f"[ML Server] ❌ ERRO em handle_request_mission: {e}")
+                        self._send_nack(seq_num, "SERVER_ERROR", addr)
                 
                 elif msg_type == "MISSION_UPDATE":
                     rover_id = message['rover_id']
@@ -275,7 +309,11 @@ class MissionLinkServer:
                         self._send_ack(seq_num, addr)
                         continue
                     
-                    self.handle_mission_update(message, addr)
+                    try:
+                        self.handle_mission_update(message, addr)
+                    except Exception as e:
+                        print(f"[ML Server] ❌ ERRO em handle_mission_update: {e}")
+                        self._send_nack(seq_num, "SERVER_ERROR", addr)
                 
                 elif msg_type == "MISSION_COMPLETE":
                     rover_id = message['rover_id']
@@ -286,7 +324,11 @@ class MissionLinkServer:
                         self._send_ack(seq_num, addr)
                         continue
                     
-                    self.handle_mission_complete(message, addr)
+                    try:
+                        self.handle_mission_complete(message, addr)
+                    except Exception as e:
+                        print(f"[ML Server] ❌ ERRO em handle_mission_complete: {e}")
+                        self._send_ack(seq_num, addr)
                 
                 elif msg_type == "ACK":
                     print(f"[ML Server] ← {addr[0]}:{addr[1]} | {msg_type} | seq={seq_num}")

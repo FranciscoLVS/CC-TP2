@@ -100,12 +100,12 @@ echo -e "${GREEN}✅ MissionLink Server:${NC} UDP porta 5000 (PID: $ML_PID)"
 echo -e "${GREEN}✅ TelemetryStream Server:${NC} TCP porta 5001 (PID: $TS_PID)"
 echo -e "${GREEN}✅ Rover R-DEMO:${NC} Conectado (PID: $ROVER_PID)"
 echo ""
-echo -e "${YELLOW}📊 Monitorando por 30 segundos...${NC}"
+echo -e "${YELLOW}📊 Monitorando por 60 segundos (garantir pelo menos 1 missão completa)...${NC}"
 echo ""
 
 # Monitorar logs em tempo real
-for i in {1..30}; do
-    echo -e "${CYAN}━━━━━━━━━━━━━━━━━━━ Segundo $i/30 ━━━━━━━━━━━━━━━━━━━${NC}"
+for i in {1..60}; do
+    echo -e "${CYAN}━━━━━━━━━━━━━━━━━━━ Segundo $i/60 ━━━━━━━━━━━━━━━━━━━${NC}"
     
     # Últimas linhas do ML Server
     if [ -s "$ML_LOG" ]; then
@@ -137,8 +137,8 @@ echo ""
 
 # Contar mensagens ML
 ML_REQUESTS=$(grep -c "REQUEST_MISSION" "$ML_LOG" 2>/dev/null || echo 0)
-ML_ASSIGNMENTS=$(grep -c "MISSION_ASSIGNMENT\|MISSION_DATA" "$ML_LOG" 2>/dev/null || echo 0)
-ML_COMPLETES=$(grep -c "MISSION_COMPLETE" "$ML_LOG" 2>/dev/null || echo 0)
+ML_ASSIGNMENTS=$(grep -c "\[ML Server\] ✓ M-.*→" "$ML_LOG" 2>/dev/null || echo 0)
+ML_COMPLETES=$(grep -c "🏁 MISSION_COMPLETE" "$ML_LOG" 2>/dev/null || echo 0)
 
 echo -e "${GREEN}MissionLink (UDP):${NC}"
 echo "  └─ REQUEST_MISSION: $ML_REQUESTS"
