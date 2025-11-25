@@ -6,7 +6,7 @@
 # Testa:
 #   - Fase 3: MissionLink (UDP binário)
 #   - Fase 4: TelemetryStream (TCP binário)
-#   - Fase 5: API Observation + Ground Control (TCP binário)
+#   - Fase 5: API Observation + Ground Control (HTTP REST/JSON)
 #
 # Uso: bash test_phase5_complete.sh
 #
@@ -102,12 +102,10 @@ check_python_files() {
     local files=(
         "$NAVE_MAE_DIR/ml_Server_binary.py"
         "$NAVE_MAE_DIR/telemetry_server_binary.py"
-        "$NAVE_MAE_DIR/api_server_binary.py"
-        "$NAVE_MAE_DIR/utils_api_binary.py"
+        "$NAVE_MAE_DIR/api_server_http.py"
         "$NAVE_MAE_DIR/start_all_servers.py"
         "$ROVER_DIR/ml_Client_binary.py"
-        "$ROVER_DIR/telemetry_client_binary.py"
-        "$GC_DIR/gc_client_binary.py"
+        "$GC_DIR/gc_client_http.py"
     )
     
     local all_ok=true
@@ -265,7 +263,7 @@ test_phase4_telemetry() {
 }
 
 test_phase5_api() {
-    print_section "🧪 FASE 5: API Observation + Ground Control (TCP Binário)"
+    print_section "🧪 FASE 5: API Observation + Ground Control (HTTP REST/JSON)"
     
     print_test "Verificando API Server..."
     
@@ -278,86 +276,86 @@ test_phase5_api() {
     
     cd "$GC_DIR"
     
-    # Teste 1: GET_STATUS
-    print_test "Comando: gc_client_binary.py --status"
-    if timeout 5 python3 gc_client_binary.py --status > "$LOG_DIR/gc_status.log" 2>&1; then
-        if grep -q "ESTADO DO SISTEMA\|SERVIDORES" "$LOG_DIR/gc_status.log"; then
-            print_success "GET_STATUS (0x14) funcional"
+    # Teste 1: GET /status
+    print_test "Comando: gc_client_http.py --status"
+    if timeout 5 python3 gc_client_http.py --status > "$LOG_DIR/gc_status.log" 2>&1; then
+        if grep -qi "ESTADO DO SISTEMA\|MissionLink\|TelemetryStream" "$LOG_DIR/gc_status.log"; then
+            print_success "GET /status funcional"
             
             # Verificar se portas estão no output
             if grep -q "5000.*5001.*8080" "$LOG_DIR/gc_status.log"; then
                 print_success "Portas dos servidores detectadas no status"
             fi
         else
-            print_error "GET_STATUS retornou formato inválido"
+            print_error "GET /status retornou formato inválido"
             cat "$LOG_DIR/gc_status.log"
         fi
     else
-        print_error "GET_STATUS falhou ou timeout"
+        print_error "GET /status falhou ou timeout"
         cat "$LOG_DIR/gc_status.log" 2>/dev/null || true
     fi
     
-    # Teste 2: LIST_ROVERS
-    print_test "Comando: gc_client_binary.py --rovers"
-    if timeout 5 python3 gc_client_binary.py --rovers > "$LOG_DIR/gc_rovers.log" 2>&1; then
-        if grep -q "ROVERS ONLINE\|$ROVER_ID" "$LOG_DIR/gc_rovers.log"; then
-            print_success "LIST_ROVERS (0x10) funcional"
+    # Teste 2: GET /rovers
+    print_test "Comando: gc_client_http.py --rovers"
+    if timeout 5 python3 gc_client_http.py --rovers > "$LOG_DIR/gc_rovers.log" 2>&1; then
+        if grep -qi "ROVERS ATIVOS\|$ROVER_ID" "$LOG_DIR/gc_rovers.log"; then
+            print_success "GET /rovers funcional"
             
             # Verificar se rover aparece na lista
             if grep -q "$ROVER_ID" "$LOG_DIR/gc_rovers.log"; then
                 print_success "Rover $ROVER_ID detectado na lista"
             fi
         else
-            print_error "LIST_ROVERS retornou formato inválido"
+            print_error "GET /rovers retornou formato inválido"
             cat "$LOG_DIR/gc_rovers.log"
         fi
     else
-        print_error "LIST_ROVERS falhou ou timeout"
+        print_error "GET /rovers falhou ou timeout"
         cat "$LOG_DIR/gc_rovers.log" 2>/dev/null || true
     fi
     
-    # Teste 3: GET_TELEMETRY
-    print_test "Comando: gc_client_binary.py --telemetry $ROVER_ID"
-    if timeout 5 python3 gc_client_binary.py --telemetry "$ROVER_ID" > "$LOG_DIR/gc_telemetry.log" 2>&1; then
-        if grep -q "TELEMETRIA.*$ROVER_ID\|Bateria\|Posição" "$LOG_DIR/gc_telemetry.log"; then
-            print_success "GET_TELEMETRY (0x11) funcional"
+    # Teste 3: GET /telemetry/<id>
+    print_test "Comando: gc_client_http.py --telemetry $ROVER_ID"
+    if timeout 5 python3 gc_client_http.py --telemetry "$ROVER_ID" > "$LOG_DIR/gc_telemetry.log" 2>&1; then
+        if grep -qi "TELEMETRIA.*$ROVER_ID\|Bateria\|Posição" "$LOG_DIR/gc_telemetry.log"; then
+            print_success "GET /telemetry/<id> funcional"
             
             # Verificar campos da telemetria
-            if grep -q "Bateria.*%\|battery" "$LOG_DIR/gc_telemetry.log" && \
-               grep -q "Posição\|position" "$LOG_DIR/gc_telemetry.log"; then
+            if grep -qi "Bateria.*%\|battery" "$LOG_DIR/gc_telemetry.log" && \
+               grep -qi "Posição\|position" "$LOG_DIR/gc_telemetry.log"; then
                 print_success "Telemetria contém campos esperados (bateria, posição)"
             fi
         else
-            print_error "GET_TELEMETRY retornou formato inválido"
+            print_error "GET /telemetry/<id> retornou formato inválido"
             cat "$LOG_DIR/gc_telemetry.log"
         fi
     else
-        print_error "GET_TELEMETRY falhou ou timeout"
+        print_error "GET /telemetry/<id> falhou ou timeout"
         cat "$LOG_DIR/gc_telemetry.log" 2>/dev/null || true
     fi
     
-    # Teste 4: GET_TELEMETRY_HISTORY (opcional)
-    print_test "Comando: gc_client_binary.py --history $ROVER_ID 5"
-    if timeout 5 python3 gc_client_binary.py --history "$ROVER_ID" 5 > "$LOG_DIR/gc_history.log" 2>&1; then
-        if grep -q "HISTÓRICO\|history" "$LOG_DIR/gc_history.log"; then
-            print_success "GET_TELEMETRY_HISTORY (0x12) funcional"
+    # Teste 4: GET /history/<id> (opcional)
+    print_test "Comando: gc_client_http.py --history $ROVER_ID --limit 5"
+    if timeout 5 python3 gc_client_http.py --history "$ROVER_ID" --limit 5 > "$LOG_DIR/gc_history.log" 2>&1; then
+        if grep -qi "HISTÓRICO\|history" "$LOG_DIR/gc_history.log"; then
+            print_success "GET /history/<id> funcional"
         else
-            print_info "GET_TELEMETRY_HISTORY implementado mas sem dados suficientes"
+            print_info "GET /history/<id> implementado mas sem dados suficientes"
         fi
     else
-        print_info "GET_TELEMETRY_HISTORY não testado (pode não ter histórico ainda)"
+        print_info "GET /history/<id> não testado (pode não ter histórico ainda)"
     fi
     
-    # Teste 5: LIST_MISSIONS
-    print_test "Comando: gc_client_binary.py --missions"
-    if timeout 5 python3 gc_client_binary.py --missions > "$LOG_DIR/gc_missions.log" 2>&1; then
-        if grep -q "MISSÕES\|missions" "$LOG_DIR/gc_missions.log"; then
-            print_success "LIST_MISSIONS (0x13) funcional"
+    # Teste 5: GET /missions
+    print_test "Comando: gc_client_http.py --missions"
+    if timeout 5 python3 gc_client_http.py --missions > "$LOG_DIR/gc_missions.log" 2>&1; then
+        if grep -qi "MISSÕES\|missions\|FILA\|ATIVAS" "$LOG_DIR/gc_missions.log"; then
+            print_success "GET /missions funcional"
         else
-            print_info "LIST_MISSIONS retornou mas formato diferente"
+            print_info "GET /missions retornou mas formato diferente"
         fi
     else
-        print_info "LIST_MISSIONS não testado completamente"
+        print_info "GET /missions não testado completamente"
     fi
     
     echo ""

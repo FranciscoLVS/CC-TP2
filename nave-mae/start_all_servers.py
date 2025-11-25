@@ -6,7 +6,7 @@ Fase 5 - Sistema Completo
 Este script inicia:
 - MissionLink Server (UDP binário, porta 5000)
 - TelemetryStream Server (TCP binário, porta 5001)
-- API Observation Server (TCP binário, porta 8080)
+- API Observation Server (HTTP REST/JSON, porta 8080)
 
 Todos os servidores rodam em threads separadas com logs coloridos.
 """
@@ -18,7 +18,7 @@ import signal
 # Importar servidores
 from ml_Server_binary import MissionLinkServer
 from telemetry_server_binary import TelemetryServer
-from api_server_binary import APIServer
+from api_server_http import APIServer
 
 
 # ========================
@@ -87,9 +87,9 @@ def print_instructions():
     print(f"     {Colors.CYAN}python3 ml_Client_binary.py R-001 127.0.0.1 5000 5001{Colors.RESET}")
     print(f"  {Colors.GREEN}3.{Colors.RESET} Consulte status via Ground Control:")
     print(f"     {Colors.CYAN}cd ground-control{Colors.RESET}")
-    print(f"     {Colors.CYAN}python3 gc_client_binary.py --rovers{Colors.RESET}")
-    print(f"     {Colors.CYAN}python3 gc_client_binary.py --telemetry R-001{Colors.RESET}")
-    print(f"     {Colors.CYAN}python3 gc_client_binary.py --status{Colors.RESET}")
+    print(f"     {Colors.CYAN}python3 gc_client_http.py --rovers{Colors.RESET}")
+    print(f"     {Colors.CYAN}python3 gc_client_http.py --telemetry R-001{Colors.RESET}")
+    print(f"     {Colors.CYAN}python3 gc_client_http.py --status{Colors.RESET}")
     print(f"  {Colors.RED}4.{Colors.RESET} Pressione {Colors.BOLD}Ctrl+C{Colors.RESET} para parar todos os servidores")
     print(f"{Colors.YELLOW}{'─' * 70}{Colors.RESET}\n")
 
@@ -132,7 +132,7 @@ def run_api_server(api_server):
         api_server: Instância do APIServer
     """
     try:
-        api_server.start()
+        api_server.run()
     except Exception as e:
         print(f"{Colors.MAGENTA}[API Server] ❌ Erro fatal: {e}{Colors.RESET}")
 

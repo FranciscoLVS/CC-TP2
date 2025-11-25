@@ -1,7 +1,7 @@
 # 📘 Guia de Comandos - Sistema Mars Rover (Fases 1-5)
 
-**Data:** 24 Novembro 2025  
-**Sistema:** MissionLink + TelemetryStream + API Observation + Ground Control
+**Data:** 25 Novembro 2025  
+**Sistema:** MissionLink + TelemetryStream + API Observation (HTTP/JSON) + Ground Control
 
 ---
 
@@ -12,15 +12,15 @@ O sistema é composto por **3 componentes principais**:
 1. **Nave-Mãe (Servidores)**
    - MissionLink Server (UDP binário, porta 5000)
    - TelemetryStream Server (TCP binário, porta 5001)
-   - API Observation Server (TCP binário, porta 8080)
+   - API Observation Server (**HTTP REST/JSON**, porta 8080)
 
 2. **Rover (Cliente)**
-   - Conecta-se simultaneamente aos 3 servidores
+   - Conecta-se simultaneamente aos 2 servidores (ML + TS)
    - Recebe missões via MissionLink
    - Envia telemetria via TelemetryStream
 
 3. **Ground Control (Observador)**
-   - Consulta dados via API Server
+   - Consulta dados via **API HTTP REST**
    - Não interfere com operações do rover
    - 5 comandos disponíveis
 
@@ -39,7 +39,7 @@ python3 start_all_servers.py
 **O que faz:**
 - Inicia MissionLink (UDP, porta 5000)
 - Inicia TelemetryStream (TCP, porta 5001)
-- Inicia API Observation (TCP, porta 8080)
+- Inicia API Observation (**HTTP REST**, porta 8080)
 - Logs coloridos para cada servidor
 - Ctrl+C para parar tudo
 
@@ -62,7 +62,7 @@ python3 telemetry_server_binary.py 0.0.0.0 5001
 #### Terminal 3 - API Observation Server:
 ```bash
 cd nave-mae
-python3 api_server_binary.py 0.0.0.0 8080
+python3 api_server_http.py
 ```
 
 ---
@@ -95,52 +95,61 @@ python3 ml_Client_binary.py R-REMOTE-01 192.168.1.100 5000 5001
 
 ---
 
-### **4. Ground Control - Consultar Dados**
+### **4. Ground Control - Consultar Dados (HTTP REST)**
 
 #### Terminal 5 - Ground Control:
+
+**Dependência necessária:**
+```bash
+pip3 install requests
+```
 
 **a) Listar rovers online:**
 ```bash
 cd ground-control
-python3 gc_client_binary.py --rovers
+python3 gc_client_http.py --rovers
 ```
 
 **Saída esperada:**
 ```
-🤖 ROVERS ONLINE:
+======================================================================
+🤖 ROVERS ATIVOS (1)
 ======================================================================
 
-  [1] R-001
-      Status: IN_MISSION
-      Last seen: Sun Nov 24 15:30:45 2025
-      └─ Missão: M-001 (45.5% completa)
-
+R-001:
+  └─ Status: IN_MISSION
+  └─ IP: 127.0.0.1
+  └─ Última vez visto: 2025-11-25 15:30:45
+  └─ Missão: M-001
+  └─ Bateria: 85.3%
+  └─ Posição: (12.5, 8.3)
+  └─ Velocidade: 2.10 m/s
 ======================================================================
-Total: 1 rover(s) conectado(s)
 ```
 
 ---
 
 **b) Ver telemetria de um rover:**
 ```bash
-python3 gc_client_binary.py --telemetry <ROVER_ID>
+python3 gc_client_http.py --telemetry <ROVER_ID>
 ```
 
 **Exemplo:**
 ```bash
-python3 gc_client_binary.py --telemetry R-001
+python3 gc_client_http.py --telemetry R-001
 ```
 
 **Saída esperada:**
 ```
-📊 TELEMETRIA: R-001
 ======================================================================
-  Status: IN_MISSION
-  Bateria: 85.3%
-  Posição: (12.5, 8.3)
-  Velocidade: 2.1 m/s
-  Temperatura: 23.7°C
-  └─ Missão: M-001 (45.5% completa)
+📊 TELEMETRIA - R-001
+======================================================================
+Timestamp: 2025-11-25 15:30:45
+Status: IN_MISSION
+Bateria: 85.3%
+Posição: (12.50, 8.30)
+Velocidade: 2.10 m/s
+Missão: M-001
 ======================================================================
 ```
 
@@ -148,25 +157,31 @@ python3 gc_client_binary.py --telemetry R-001
 
 **c) Histórico de telemetria:**
 ```bash
-python3 gc_client_binary.py --history <ROVER_ID> <LIMIT>
+python3 gc_client_http.py --history <ROVER_ID> --limit <N>
 ```
 
 **Exemplo:**
 ```bash
-python3 gc_client_binary.py --history R-001 10
+python3 gc_client_http.py --history R-001 --limit 10
 ```
 
 **Saída esperada:**
 ```
-📜 HISTÓRICO DE TELEMETRIA: R-001
 ======================================================================
-Últimos 10 registos:
+📜 HISTÓRICO - R-001 (últimas 10 entradas)
+======================================================================
 
-  [1] 2025-11-24 15:30:45
-      Bateria: 85.3% | Posição: (12.5, 8.3) | Progresso: 45.5%
+[1] 2025-11-25 15:30:45
+    Status: IN_MISSION | Bateria: 85.3%
+    Posição: (12.50, 8.30)
+    Velocidade: 2.10 m/s
+    Missão: M-001
 
-  [2] 2025-11-24 15:30:43
-      Bateria: 85.4% | Posição: (12.3, 8.1) | Progresso: 45.0%
+[2] 2025-11-25 15:30:43
+    Status: IN_MISSION | Bateria: 85.4%
+    Posição: (12.30, 8.10)
+    Velocidade: 2.05 m/s
+    Missão: M-001
 
   ...
 ```
@@ -175,29 +190,34 @@ python3 gc_client_binary.py --history R-001 10
 
 **d) Listar missões:**
 ```bash
-python3 gc_client_binary.py --missions
+python3 gc_client_http.py --missions
 ```
 
 **Saída esperada:**
 ```
-🎯 MISSÕES:
+======================================================================
+📋 MISSÕES
 ======================================================================
 
-  [1] M-001 (COLLECT_SAMPLE)
-      Rover: R-001
-      Status: IN_PROGRESS (45.5%)
-      Iniciada: 2025-11-24 15:25:00
-      Destino: (25.0, 15.0)
+🔵 NA FILA (8):
+  └─ M-010: CAPTURE_IMAGE (30s)
+  └─ M-011: MEASURE_RADIATION (50s)
 
+🟢 ATIVAS (1):
+  └─ M-001 → R-001
+      COLLECT_SAMPLE | Progresso: 45.5% | Tempo: 5.0m
+
+✅ COMPLETAS (2 últimas):
+  └─ M-005 → R-002
+      COLLECT_SAMPLE | Resultado: SUCCESS | Duração: 40.0s
 ======================================================================
-Total: 1 missão(ões)
 ```
 
 ---
 
 **e) Estado do sistema:**
 ```bash
-python3 gc_client_binary.py --status
+python3 gc_client_http.py --status
 ```
 
 **Saída esperada:**

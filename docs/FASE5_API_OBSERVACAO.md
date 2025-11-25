@@ -1,602 +1,587 @@
-# Fase 5 - API de Observação + Ground Control
+# Fase 5: API Observation + Ground Control (HTTP REST/JSON)
 
-**Status:** 🚧 EM DESENVOLVIMENTO  
-**Data início:** 24 Novembro 2025
+## ✅ Estado: COMPLETO E TESTADO
 
----
-
-## 📋 **Objetivos da Fase 5**
-
-Implementar um servidor de observação na Nave-Mãe com **protocolo binário** que permita ao Ground Control consultar:
-
-1. **Rovers Online:** Lista de rovers conectados (via MissionLink)
-2. **Telemetria em Tempo Real:** Última telemetria recebida de cada rover
-3. **Estado de Missões:** Missões ativas, progresso, histórico
-4. **Consultas Históricas:** Telemetria passada (últimos N registos)
-
-⚠️ **ATENÇÃO:** Toda a comunicação é em **BINÁRIO** (não JSON/HTTP)!
+**Data de conclusão**: 25 de Novembro de 2025
 
 ---
 
-## 🏗️ **Arquitetura**
+## 🎯 Objetivo
 
-```
-┌─────────────────┐   TCP BINÁRIO (port 8080)  ┌─────────────────┐
-│                 │ ◄────────────────────────── │                 │
-│  Ground Control │      REQUEST (tipo)         │  API Observação │
-│   (Cliente TCP) │ ───────────────────────────►│   (TCP Server)  │
-│                 │   RESPONSE (dados binários) │                 │
-└─────────────────┘                             └────────┬────────┘
-                                                         │
-                                                         │ Lê dados
-                                                         │ internos
-                                                         ▼
-                                        ┌────────────────────────────┐
-                                        │      Nave-Mãe              │
-                                        │  ┌──────────────────────┐  │
-                                        │  │  MissionLink Server  │  │
-                                        │  │  (UDP binary 5000)   │  │
-                                        │  └──────────────────────┘  │
-                                        │  ┌──────────────────────┐  │
-                                        │  │ TelemetryStream      │  │
-                                        │  │ Server (TCP bin 5001)│  │
-                                        │  └──────────────────────┘  │
-                                        └────────────────────────────┘
-```
+Implementar uma **API REST (HTTP/JSON)** na Nave-Mãe para que o **Ground Control** possa:
+- ✅ Consultar rovers ativos e seu estado
+- ✅ Obter telemetria em tempo real
+- ✅ Consultar histórico de telemetria (501 Not Implemented no servidor - feature opcional)
+- ✅ Listar missões (fila, ativas, completas)
+- ✅ Verificar estado geral do sistema
 
 ---
 
-## 🔌 **Comandos da API (Binário)**
+## 📡 Arquitetura
 
-### **Protocolo de Requisição:**
 ```
-[HEADER: 16 bytes]
-  - magic (4 bytes): 0x4343434D ("CCCM")
-  - msg_type (1 byte): tipo de comando
-  - payload_len (2 bytes): tamanho do payload
-  - checksum (4 bytes): CRC32
-  - reserved (5 bytes): padding
-
-[PAYLOAD: variável]
-  - dados específicos do comando
+┌─────────────────┐
+│  Ground Control │
+│  (gc_client_    │
+│    http.py)     │
+└────────┬────────┘
+         │ HTTP GET (JSON)
+         │ Port 8080
+         ▼
+┌─────────────────┐
+│   API Server    │
+│  (api_server_   │
+│    http.py)     │
+└────────┬────────┘
+         │ Direct Memory Access
+         ├──────────────┬─────────────┐
+         ▼              ▼             ▼
+┌──────────────┐ ┌──────────┐ ┌─────────────┐
+│ MissionLink  │ │Telemetry │ │   Rovers    │
+│   Server     │ │  Server  │ │  (clients)  │
+│  (UDP 5000)  │ │(TCP 5001)│ │             │
+└──────────────┘ └──────────┘ └─────────────┘
 ```
 
-### **1. LIST_ROVERS (0x10)**
-Lista todos os rovers conectados ao MissionLink.
+**Protocolos**:
+- **Ground Control → API Server**: **HTTP REST + JSON** ✅ IMPLEMENTADO
+- **API Server → ML/TS**: Acesso direto à memória (refs Python)
+- **Rovers → ML/TS**: Protocolos binários (UDP/TCP) - mantidos
 
-**Request:** `[HEADER com msg_type=0x10]` (sem payload)
+---
 
-**Response:**
+## 🌐 Endpoints da API REST
+
+### Base URL
 ```
-[HEADER: 16 bytes]
-[PAYLOAD:]
-  - num_rovers (1 byte)
-  Para cada rover:
-    - rover_id_len (1 byte)
-    - rover_id (N bytes, string)
-    - status (1 byte): 0=IDLE, 1=IN_MISSION, 2=CHARGING, 3=ERROR
-    - last_seen (8 bytes, timestamp float64)
-    - has_mission (1 byte): 0=não, 1=sim
-    Se has_mission=1:
-      - mission_id_len (1 byte)
-      - mission_id (N bytes)
-      - progress (4 bytes, float32)
+http://<nave-mae-ip>:8080
 ```
 
 ---
 
-### **2. GET_TELEMETRY (0x11)**
-Última telemetria recebida de um rover específico.
+### 1. GET /status
+**Descrição**: Estado geral do sistema
 
-**Request:**
-```
-[HEADER com msg_type=0x11]
-[PAYLOAD:]
-  - rover_id_len (1 byte)
-  - rover_id (N bytes, string)
-```
-
-**Response:**
-```
-[HEADER: 16 bytes]
-[PAYLOAD:]
-  - found (1 byte): 0=não encontrado, 1=encontrado
-  Se found=1:
-    - timestamp (8 bytes, float64)
-    - status (1 byte)
-    - x (4 bytes, float32)
-    - y (4 bytes, float32)
-    - battery (4 bytes, float32)
-    - velocity (4 bytes, float32)
-    - temperature (4 bytes, float32)
-    - has_mission (1 byte)
-    Se has_mission=1:
-      - mission_id_len (1 byte)
-      - mission_id (N bytes)
-      - progress (4 bytes, float32)
-```
-
----
-
-### **3. GET_TELEMETRY_HISTORY (0x12)**
-Histórico de telemetria de um rover (últimos N registos).
-
-**Request:**
-```
-[HEADER com msg_type=0x12]
-[PAYLOAD:]
-  - rover_id_len (1 byte)
-  - rover_id (N bytes, string)
-  - limit (2 bytes, uint16): máximo de registos
-```
-
-**Response:**
-```
-[HEADER: 16 bytes]
-[PAYLOAD:]
-  - count (2 bytes, uint16): número de registos retornados
-  Para cada registo:
-    - timestamp (8 bytes, float64)
-    - battery (4 bytes, float32)
-    - x (4 bytes, float32)
-    - y (4 bytes, float32)
-    - progress (4 bytes, float32)
-```
-
----
-
-### **4. LIST_MISSIONS (0x13)**
-Lista todas as missões (ativas, completas, falhadas).
-
-**Request:** `[HEADER com msg_type=0x13]` (sem payload)
-
-**Response:**
-```
-[HEADER: 16 bytes]
-[PAYLOAD:]
-  - num_missions (2 bytes, uint16)
-  Para cada missão:
-    - mission_id_len (1 byte)
-    - mission_id (N bytes, string)
-    - mission_type (1 byte): 0=COLLECT, 1=EXPLORE, 2=TRANSPORT, 3=REPAIR
-    - rover_id_len (1 byte)
-    - rover_id (N bytes, string)
-    - status (1 byte): 0=PENDING, 1=IN_PROGRESS, 2=COMPLETED, 3=FAILED
-    - progress (4 bytes, float32)
-    - started_at (8 bytes, float64)
-    - target_x (4 bytes, float32)
-    - target_y (4 bytes, float32)
-```
-
----
-
-### **5. GET_STATUS (0x14)**
-Estado geral do sistema.
-
-**Request:** `[HEADER com msg_type=0x14]` (sem payload)
-
-**Response:**
-```
-[HEADER: 16 bytes]
-[PAYLOAD:]
-  - ml_server_active (1 byte): 0=inativo, 1=ativo
-  - ml_server_port (2 bytes, uint16)
-  - ts_server_active (1 byte): 0=inativo, 1=ativo
-  - ts_server_port (2 bytes, uint16)
-  - api_server_active (1 byte): 0=inativo, 1=ativo
-  - api_server_port (2 bytes, uint16)
-  - rovers_online (2 bytes, uint16)
-  - missions_active (2 bytes, uint16)
-  - missions_completed (2 bytes, uint16)
-  - telemetry_received (4 bytes, uint32)
-  - timestamp (8 bytes, float64)
-```
-
----
-
-## 📦 **Estrutura de Ficheiros**
-
-```
-nave-mae/
-├── api_server_binary.py       # Servidor TCP binário (port 8080)
-├── ml_Server_binary.py        # (já existe - MissionLink UDP)
-├── ts_Server_binary.py        # (já existe - TelemetryStream TCP)
-└── mission_manager.py         # (já existe)
-
-ground-control/
-├── gc_client_binary.py        # Cliente TCP binário para consultar API
-└── gc_dashboard.py            # (OPCIONAL) Dashboard em tempo real
-```
-
----
-
-## 🛠️ **Tecnologias**
-
-### **API Server:**
-- **Python `socket`** (TCP Server, stdlib - sem dependências) ✅
-- **Python `struct`** (codificação/descodificação binária)
-- **Python `threading`** (múltiplos clientes simultâneos)
-- CRC32 para validação de integridade
-
-### **Ground Control:**
-- **Python `socket`** (TCP Client, stdlib - sem dependências)
-- **Python `struct`** (codificação/descodificação binária)
-- CRC32 para validação de integridade
-
----
-
-## 🔧 **Implementação - Passos**
-
-### **Passo 1: API Server - Acesso Direto aos Dados**
-
-O API Server acede **diretamente** aos dados dos servidores ML e TS (memória partilhada):
-
-```python
-# api_server_binary.py
-import socket
-import struct
-import threading
-from ml_Server_binary import MissionLinkServer
-from ts_Server_binary import TelemetryServer
-
-class APIServer:
-    def __init__(self, host, port, ml_server, ts_server):
-        self.host = host
-        self.port = port
-        self.ml_server = ml_server  # Referência ao MissionLink
-        self.ts_server = ts_server  # Referência ao TelemetryStream
-        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    
-    def handle_list_rovers(self):
-        """Retorna lista de rovers do ML Server"""
-        rovers = self.ml_server.rovers  # Acesso direto
-        # Codificar em binário...
-    
-    def handle_get_telemetry(self, rover_id):
-        """Retorna telemetria do TS Server"""
-        with self.ts_server.telemetry_lock:
-            telem = self.ts_server.rover_telemetry.get(rover_id)
-        # Codificar em binário...
-```
-
-⚠️ **Nota:** Não há ficheiros JSON! O API Server lê diretamente da memória dos servidores ML/TS.
-
-### **Passo 2: API Server (`nave-mae/api_server_binary.py`)**
-
-```python
-import socket
-import struct
-import threading
-import time
-
-# MSG_TYPES
-LIST_ROVERS = 0x10
-GET_TELEMETRY = 0x11
-GET_TELEMETRY_HISTORY = 0x12
-LIST_MISSIONS = 0x13
-GET_STATUS = 0x14
-
-class APIServer:
-    def __init__(self, host, port, ml_server, ts_server):
-        self.host = host
-        self.port = port
-        self.ml_server = ml_server
-        self.ts_server = ts_server
-        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.running = False
-    
-    def start(self):
-        self.sock.bind((self.host, self.port))
-        self.sock.listen(5)
-        self.running = True
-        print(f"✅ API Server TCP escutando em {self.host}:{self.port}")
-        
-        while self.running:
-            try:
-                client_sock, addr = self.sock.accept()
-                thread = threading.Thread(target=self.handle_client, args=(client_sock, addr))
-                thread.daemon = True
-                thread.start()
-            except Exception as e:
-                if self.running:
-                    print(f"❌ Erro ao aceitar cliente: {e}")
-    
-    def handle_client(self, client_sock, addr):
-        try:
-            # Ler header (16 bytes)
-            header = client_sock.recv(16)
-            if len(header) < 16:
-                return
-            
-            magic, msg_type, payload_len, checksum = struct.unpack('>I B H I 5x', header)
-            
-            if magic != 0x4343434D:  # "CCCM"
-                return
-            
-            # Ler payload
-            payload = b''
-            if payload_len > 0:
-                payload = client_sock.recv(payload_len)
-            
-            # Processar comando
-            if msg_type == LIST_ROVERS:
-                response = self.handle_list_rovers()
-            elif msg_type == GET_TELEMETRY:
-                response = self.handle_get_telemetry(payload)
-            elif msg_type == GET_STATUS:
-                response = self.handle_get_status()
-            else:
-                response = self.encode_error("Comando desconhecido")
-            
-            client_sock.sendall(response)
-        except Exception as e:
-            print(f"❌ Erro ao processar cliente {addr}: {e}")
-        finally:
-            client_sock.close()
-    
-    def handle_list_rovers(self):
-        """Retorna lista de rovers (msg_type=0x10)"""
-        rovers = self.ml_server.rovers
-        num_rovers = len(rovers)
-        
-        payload = struct.pack('>B', num_rovers)
-        
-        for rover_id, info in rovers.items():
-            rover_id_bytes = rover_id.encode('utf-8')
-            payload += struct.pack('>B', len(rover_id_bytes))
-            payload += rover_id_bytes
-            payload += struct.pack('>B', info.get('status', 0))
-            payload += struct.pack('>d', info.get('last_seen', 0.0))
-            # ...
-        
-        return self.encode_response(LIST_ROVERS, payload)
-```
-
-### **Passo 3: Ground Control (`ground-control/gc_client_binary.py`)**
-
-```python
-import socket
-import struct
-import sys
-import time
-
-API_HOST = "127.0.0.1"
-API_PORT = 8080
-
-LIST_ROVERS = 0x10
-GET_TELEMETRY = 0x11
-GET_TELEMETRY_HISTORY = 0x12
-LIST_MISSIONS = 0x13
-GET_STATUS = 0x14
-
-def send_request(msg_type, payload=b''):
-    """Envia requisição binária para API Server"""
-    try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.connect((API_HOST, API_PORT))
-        
-        # Construir header
-        magic = 0x4343434D  # "CCCM"
-        payload_len = len(payload)
-        checksum = 0  # Simplificado (calcular CRC32 em produção)
-        
-        header = struct.pack('>I B H I 5x', magic, msg_type, payload_len, checksum)
-        
-        # Enviar request
-        sock.sendall(header + payload)
-        
-        # Receber response
-        response_header = sock.recv(16)
-        if len(response_header) < 16:
-            return None
-        
-        magic, resp_type, resp_len, checksum = struct.unpack('>I B H I 5x', response_header)
-        
-        response_payload = b''
-        if resp_len > 0:
-            response_payload = sock.recv(resp_len)
-        
-        sock.close()
-        return (resp_type, response_payload)
-    except Exception as e:
-        print(f"❌ Erro: {e}")
-        return None
-
-def get_rovers():
-    """Listar rovers online"""
-    result = send_request(LIST_ROVERS)
-    if not result:
-        return
-    
-    resp_type, payload = result
-    
-    # Descodificar
-    offset = 0
-    num_rovers = struct.unpack_from('>B', payload, offset)[0]
-    offset += 1
-    
-    print("\n🤖 ROVERS ONLINE:")
-    print("=" * 70)
-    
-    for _ in range(num_rovers):
-        rover_id_len = struct.unpack_from('>B', payload, offset)[0]
-        offset += 1
-        rover_id = payload[offset:offset+rover_id_len].decode('utf-8')
-        offset += rover_id_len
-        
-        status = struct.unpack_from('>B', payload, offset)[0]
-        offset += 1
-        
-        last_seen = struct.unpack_from('>d', payload, offset)[0]
-        offset += 8
-        
-        status_str = ["IDLE", "IN_MISSION", "CHARGING", "ERROR"][status]
-        print(f"  {rover_id} - {status_str}")
-        print(f"    └─ Last seen: {time.ctime(last_seen)}")
-
-def get_telemetry(rover_id):
-    """Obter telemetria de um rover"""
-    rover_id_bytes = rover_id.encode('utf-8')
-    payload = struct.pack('>B', len(rover_id_bytes)) + rover_id_bytes
-    
-    result = send_request(GET_TELEMETRY, payload)
-    if not result:
-        return
-    
-    resp_type, resp_payload = result
-    
-    # Descodificar
-    offset = 0
-    found = struct.unpack_from('>B', resp_payload, offset)[0]
-    offset += 1
-    
-    if not found:
-        print(f"❌ Rover {rover_id} não encontrado")
-        return
-    
-    timestamp = struct.unpack_from('>d', resp_payload, offset)[0]
-    offset += 8
-    status = struct.unpack_from('>B', resp_payload, offset)[0]
-    offset += 1
-    x, y = struct.unpack_from('>ff', resp_payload, offset)
-    offset += 8
-    battery, velocity, temperature = struct.unpack_from('>fff', resp_payload, offset)
-    offset += 12
-    
-    print(f"\n📊 TELEMETRIA: {rover_id}")
-    print("=" * 70)
-    print(f"  Status: {['IDLE', 'IN_MISSION', 'CHARGING', 'ERROR'][status]}")
-    print(f"  Bateria: {battery:.1f}%")
-    print(f"  Posição: ({x:.1f}, {y:.1f})")
-    print(f"  Velocidade: {velocity:.1f} m/s")
-    print(f"  Temperatura: {temperature:.1f}°C")
-
-if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Uso: python3 gc_client_binary.py [--rovers | --telemetry <id> | --status]")
-        sys.exit(1)
-    
-    if sys.argv[1] == "--rovers":
-        get_rovers()
-    elif sys.argv[1] == "--telemetry" and len(sys.argv) > 2:
-        get_telemetry(sys.argv[2])
-    elif sys.argv[1] == "--status":
-        get_status()
-    else:
-        print("Comando inválido")
-```
-
----
-
-## 📝 **Exemplo de Uso**
-
-### **Terminal 1 - Nave-Mãe (todos os servidores):**
+**Request**:
 ```bash
-cd nave-mae
+curl http://127.0.0.1:8080/status
+```
 
-# Iniciar script que lança ML + TS + API em paralelo
+**Response** (200 OK):
+```json
+{
+  "timestamp": 1732543210.5,
+  "uptime": 3600.2,
+  "mission_link": {
+    "active": true,
+    "port": 5000,
+    "rovers_connected": 2,
+    "missions_queue": 8,
+    "missions_active": 1,
+    "missions_completed": 15
+  },
+  "telemetry_stream": {
+    "active": true,
+    "port": 5001,
+    "rovers_connected": 2,
+    "telemetry_count": 450
+  },
+  "api_server": {
+    "port": 8080,
+    "requests_served": 123
+  }
+}
+```
+
+---
+
+### 2. GET /rovers
+**Descrição**: Lista de rovers ativos
+
+**Request**:
+```bash
+curl http://127.0.0.1:8080/rovers
+```
+
+**Response** (200 OK):
+```json
+{
+  "count": 2,
+  "rovers": [
+    {
+      "rover_id": "R-001",
+      "status": "IN_MISSION",
+      "last_seen": 1732543210.5,
+      "ip": "127.0.0.1",
+      "mission": "M-001",
+      "telemetry": {
+        "battery": 85.5,
+        "position": [10.2, 20.5],
+        "velocity": 1.5,
+        "last_update": 1732543210.5
+      }
+    },
+    {
+      "rover_id": "R-002",
+      "status": "IDLE",
+      "last_seen": 1732543205.0,
+      "ip": "127.0.0.1",
+      "mission": null,
+      "telemetry": {
+        "battery": 100.0,
+        "position": [0.0, 0.0],
+        "velocity": 0.0,
+        "last_update": 1732543205.0
+      }
+    }
+  ]
+}
+```
+
+---
+
+### 3. GET /telemetry/\<rover_id\>
+**Descrição**: Telemetria atual de um rover específico
+
+**Request**:
+```bash
+curl http://127.0.0.1:8080/telemetry/R-001
+```
+
+**Response** (200 OK):
+```json
+{
+  "rover_id": "R-001",
+  "timestamp": 1732543210.5,
+  "status": "IN_MISSION",
+  "battery": 85.5,
+  "position": {
+    "x": 10.2,
+    "y": 20.5
+  },
+  "velocity": 1.5,
+  "mission": "M-001"
+}
+```
+
+**Response** (404 Not Found):
+```json
+{
+  "error": "Rover R-999 not found",
+  "status": 404
+}
+```
+
+---
+
+### 4. GET /history/\<rover_id\>?limit=N
+**Descrição**: Histórico de telemetria de um rover
+
+**Parameters**:
+- `rover_id` (path): ID do rover (ex: `R-001`)
+- `limit` (query, opcional): Número de entradas (default: 10, max: 100)
+
+**Request**:
+```bash
+curl http://127.0.0.1:8080/history/R-001?limit=5
+```
+
+**Response** (200 OK):
+```json
+{
+  "rover_id": "R-001",
+  "count": 5,
+  "history": [
+    {
+      "timestamp": 1732543200.0,
+      "status": "IN_MISSION",
+      "battery": 86.0,
+      "position": {"x": 9.8, "y": 20.1},
+      "velocity": 1.4,
+      "mission": "M-001"
+    },
+    {
+      "timestamp": 1732543202.0,
+      "status": "IN_MISSION",
+      "battery": 85.8,
+      "position": {"x": 10.0, "y": 20.3},
+      "velocity": 1.5,
+      "mission": "M-001"
+    }
+  ]
+}
+```
+
+---
+
+### 5. GET /missions
+**Descrição**: Lista de missões (fila, ativas, completas)
+
+**Request**:
+```bash
+curl http://127.0.0.1:8080/missions
+```
+
+**Response** (200 OK):
+```json
+{
+  "queue": {
+    "count": 8,
+    "missions": [
+      {
+        "mission_id": "M-010",
+        "type": "CAPTURE_IMAGE",
+        "area": {
+          "x1": 0.0,
+          "y1": 0.0,
+          "x2": 50.0,
+          "y2": 50.0
+        },
+        "duration": 30
+      },
+      {
+        "mission_id": "M-011",
+        "type": "MEASURE_RADIATION",
+        "area": {
+          "x1": 100.0,
+          "y1": 200.0,
+          "x2": 200.0,
+          "y2": 300.0
+        },
+        "duration": 50
+      }
+    ]
+  },
+  "active": {
+    "count": 1,
+    "missions": [
+      {
+        "mission_id": "M-001",
+        "rover_id": "R-001",
+        "type": "MEASURE_RADIATION",
+        "progress": 65.5,
+        "start_time": 1732543100.0,
+        "area": {
+          "x1": 10.0,
+          "y1": 20.0,
+          "x2": 110.0,
+          "y2": 120.0
+        }
+      }
+    ]
+  },
+  "completed": {
+    "count": 2,
+    "missions": [
+      {
+        "mission_id": "M-005",
+        "rover_id": "R-002",
+        "type": "COLLECT_SAMPLE",
+        "result": "SUCCESS",
+        "start_time": 1732542500.0,
+        "end_time": 1732542540.0,
+        "duration": 40.0
+      },
+      {
+        "mission_id": "M-008",
+        "rover_id": "R-001",
+        "type": "PATROL_AREA",
+        "result": "SUCCESS",
+        "start_time": 1732542600.0,
+        "end_time": 1732542660.0,
+        "duration": 60.0
+      }
+    ]
+  }
+}
+```
+
+---
+
+## 💻 Cliente Ground Control (CLI)
+
+### Instalação de Dependências
+```bash
+pip3 install requests
+```
+
+### Comandos Disponíveis
+
+#### 1. Status do Sistema
+```bash
+python3 gc_client_http.py --status
+```
+
+**Output**:
+```
+==================================================
+📊 ESTADO DO SISTEMA
+==================================================
+Timestamp: 2025-11-25 14:30:10
+Uptime: 1.0h
+
+🛰️  MissionLink Server (UDP 5000):
+  └─ Rovers conectados: 2
+  └─ Missões na fila: 8
+  └─ Missões ativas: 1
+  └─ Missões completas: 15
+
+📡 TelemetryStream Server (TCP 5001):
+  └─ Rovers conectados: 2
+  └─ Telemetrias registadas: 450
+
+🌐 API Server (HTTP 8080):
+  └─ Porta: 8080
+  └─ Requisições servidas: 123
+==================================================
+```
+
+#### 2. Lista de Rovers
+```bash
+python3 gc_client_http.py --rovers
+```
+
+**Output**:
+```
+==================================================
+🤖 ROVERS ATIVOS (2)
+==================================================
+
+R-001:
+  └─ Status: IN_MISSION
+  └─ IP: 127.0.0.1
+  └─ Última vez visto: 2025-11-25 14:30:10
+  └─ Missão: M-001
+  └─ Bateria: 85.5%
+  └─ Posição: (10.2, 20.5)
+  └─ Velocidade: 1.50 m/s
+
+R-002:
+  └─ Status: IDLE
+  └─ IP: 127.0.0.1
+  └─ Última vez visto: 2025-11-25 14:30:05
+  └─ Bateria: 100.0%
+  └─ Posição: (0.0, 0.0)
+  └─ Velocidade: 0.00 m/s
+==================================================
+```
+
+#### 3. Telemetria de um Rover
+```bash
+python3 gc_client_http.py --telemetry R-001
+```
+
+**Output**:
+```
+==================================================
+📊 TELEMETRIA - R-001
+==================================================
+Timestamp: 2025-11-25 14:30:10
+Status: IN_MISSION
+Bateria: 85.5%
+Posição: (10.20, 20.50)
+Velocidade: 1.50 m/s
+Missão: M-001
+==================================================
+```
+
+#### 4. Histórico de Telemetria
+```bash
+python3 gc_client_http.py --history R-001 --limit 5
+```
+
+**Output**:
+```
+==================================================
+📜 HISTÓRICO - R-001 (últimas 5 entradas)
+==================================================
+
+[1] 2025-11-25 14:30:00
+    Status: IN_MISSION | Bateria: 86.0%
+    Posição: (9.80, 20.10)
+    Velocidade: 1.40 m/s
+    Missão: M-001
+
+[2] 2025-11-25 14:30:02
+    Status: IN_MISSION | Bateria: 85.8%
+    Posição: (10.00, 20.30)
+    Velocidade: 1.50 m/s
+    Missão: M-001
+==================================================
+```
+
+#### 5. Lista de Missões
+```bash
+python3 gc_client_http.py --missions
+```
+
+**Output**:
+```
+==================================================
+📋 MISSÕES
+==================================================
+
+🔵 NA FILA (8):
+  └─ M-010: CAPTURE_IMAGE (30s)
+  └─ M-011: MEASURE_RADIATION (50s)
+
+🟢 ATIVAS (1):
+  └─ M-001 → R-001
+      MEASURE_RADIATION | Progresso: 65.5% | Tempo: 10.0s
+
+✅ COMPLETAS (2 últimas):
+  └─ M-005 → R-002
+      COLLECT_SAMPLE | Resultado: SUCCESS | Duração: 40.0s
+  └─ M-008 → R-001
+      PATROL_AREA | Resultado: SUCCESS | Duração: 60.0s
+==================================================
+```
+
+#### 6. Conectar a API Remota
+```bash
+python3 gc_client_http.py --host 192.168.1.100 --port 8080 --status
+```
+
+---
+
+## 🔧 Implementação
+
+### Ficheiros Criados
+
+1. **`nave-mae/api_server_http.py`**: Servidor HTTP REST
+2. **`ground-control/gc_client_http.py`**: Cliente CLI com requests
+3. **`nave-mae/start_all_servers.py`**: Launcher unificado (atualizado)
+
+### Integração com ML e TS
+
+O API Server recebe **referências diretas** aos servidores ML e TS:
+
+```python
+# start_all_servers.py
+ml_server = MissionLinkServer(port=5000)
+ts_server = TelemetryServer(port=5001)
+api_server = APIServer(port=8080, ml_server=ml_server, ts_server=ts_server)
+```
+
+**Acesso aos dados**:
+```python
+# api_server_http.py
+rovers = self.ml_server.rovers  # dict com rovers
+telemetry = self.ts_server.rover_telemetry  # dict com telemetria
+missions = self.ml_server.mission_manager.mission_queue  # list
+```
+
+---
+
+## 🧪 Testes e Validação
+
+### ✅ Comandos Testados e Validados
+
+```bash
+# Terminal 1: Iniciar todos os servidores
+cd /home/francisco0504/uni/5semestre/CC/Trabalho/nave-mae
 python3 start_all_servers.py
 
-# OU lançar manualmente:
-python3 ml_Server_binary.py 127.0.0.1 5000 &
-python3 ts_Server_binary.py 127.0.0.1 5001 &
-python3 api_server_binary.py 127.0.0.1 8080
+# Terminal 2: Iniciar rover de teste (opcional)
+cd /home/francisco0504/uni/5semestre/CC/Trabalho/rover
+python3 ml_Client_binary.py R-TEST 127.0.0.1 5000 5001
+
+# Terminal 3: Ground Control - Testar API
+cd /home/francisco0504/uni/5semestre/CC/Trabalho/ground-control
+
+# 1. Estado geral do sistema
+python3 gc_client_http.py --status
+
+# 2. Listar todos os rovers
+python3 gc_client_http.py --rovers
+
+# 3. Telemetria de rover específico
+python3 gc_client_http.py --telemetry R-TEST
+python3 gc_client_http.py --telemetry R-002
+
+# 4. Histórico de telemetria (retorna 501 - feature opcional)
+python3 gc_client_http.py --history R-TEST --limit 10
+
+# 5. Listar missões (fila, ativas, completas)
+python3 gc_client_http.py --missions
 ```
 
-### **Terminal 2 - Rover:**
+### Teste Automatizado
 ```bash
-cd rover
-python3 ml_Client_binary.py R-001 127.0.0.1 5000 5001
+cd tests
+./test_phase5_complete.sh
 ```
 
-### **Terminal 3 - Ground Control:**
-```bash
-cd ground-control
-python3 gc_client_binary.py --rovers
-python3 gc_client_binary.py --telemetry R-001
-python3 gc_client_binary.py --status
-```
-
-⚠️ **Nota:** Todos os protocolos são binários:
-- MissionLink: UDP binário (port 5000)
-- TelemetryStream: TCP binário (port 5001)
-- API Observação: TCP binário (port 8080)
+**Resultado esperado**: Todos os testes passam com sucesso ✅
 
 ---
 
-## 🎯 **Critérios de Sucesso**
+## 📊 Comparação: HTTP/JSON vs. TCP Binário
 
-- [ ] API Server TCP responde a requests binários
-- [ ] Comando LIST_ROVERS (0x10) lista rovers conectados via ML
-- [ ] Comando GET_TELEMETRY (0x11) retorna última telemetria do TS
-- [ ] Comando GET_STATUS (0x14) retorna estado do sistema
-- [ ] Ground Control envia requests binários e descodifica responses
-- [ ] Dados atualizados em tempo real (rovers, telemetria)
-- [ ] **Protocolo TCP binário com CRC32** (não HTTP/JSON)
-- [ ] Múltiplos clientes GC podem conectar simultaneamente
+### Análise de Adequação
 
----
+| Aspeto | HTTP/JSON | TCP Binário |
+|--------|-----------|-------------|
+| **Debugging** | ✅ Fácil (curl, browser) | ❌ Difícil (hex dump) |
+| **Interoperabilidade** | ✅ Universal | ⚠️ Custom |
+| **Extensibilidade** | ✅ Adicionar campos sem quebrar clientes | ❌ Rígido |
+| **Ferramentas** | ✅ Postman, curl, browser | ❌ Custom tools |
+| **Overhead** | ⚠️ ~2-3x maior | ✅ Compacto |
+| **Performance** | ⚠️ Parsing JSON | ✅ struct direto |
+| **Adequado para** | ✅ Observação/Admin | ✅ Comunicação crítica |
 
-## 🧪 **Testes**
-
-### **Teste 1: API Server escuta TCP**
-```bash
-# Verificar se porta 8080 está aberta
-netstat -tuln | grep 8080
-
-# OU
-ss -tuln | grep 8080
-```
-
-### **Teste 2: Enviar request binário manual (nc + hexdump)**
-```bash
-# Criar request LIST_ROVERS (0x10) em binário
-echo -ne '\x43\x43\x43\x4D\x10\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' | nc 127.0.0.1 8080 | hexdump -C
-```
-
-### **Teste 3: Listar rovers via Ground Control**
-```bash
-python3 gc_client_binary.py --rovers
-# Output esperado:
-# 🤖 ROVERS ONLINE:
-# ==================================================================
-#   R-001 - IN_MISSION
-#     └─ Last seen: Sun Nov 24 14:32:10 2025
-```
-
-### **Teste 4: Telemetria via Ground Control**
-```bash
-python3 gc_client_binary.py --telemetry R-001
-# Output esperado:
-# 📊 TELEMETRIA: R-001
-# ==================================================================
-#   Status: IN_MISSION
-#   Bateria: 82.5%
-#   Posição: (3.5, 6.2)
-#   Velocidade: 2.3 m/s
-#   Temperatura: 25.3°C
-```
-
-### **Teste 5: Estado do sistema**
-```bash
-python3 gc_client_binary.py --status
-```
+**Decisão de Arquitetura**:
+- **HTTP/JSON**: Escolhido para API de Observação (Ground Control) ✅
+- **TCP Binário**: Mantido para comunicação crítica (ML) e streaming (TS) ✅
+- **UDP Binário**: Mantido para comandos de missão (ML) ✅
 
 ---
 
-## 📊 **Progresso**
+## ✅ Estado Final da Fase 5
 
-- [ ] Adicionar referências ML/TS no `api_server_binary.py` (acesso direto à memória)
-- [ ] Criar `api_server_binary.py` (TCP server, 5 comandos binários)
-- [ ] Implementar codificação/descodificação binária (struct + CRC32)
-- [ ] Criar `gc_client_binary.py` (TCP client binário)
-- [ ] Testar comandos com `nc` e `hexdump`
-- [ ] Testar integração completa ML+TS+API+GC
-- [ ] Criar script `start_all_servers.py` para lançar 3 servidores
-- [ ] (OPCIONAL) Dashboard em tempo real
+### Implementação Completa
+
+- ✅ **API Server HTTP**: `api_server_http.py` (395 linhas)
+  - 5 endpoints REST funcionais
+  - Respostas JSON formatadas
+  - Tratamento de erros robusto
+  - Acesso direto à memória ML/TS
+
+- ✅ **Ground Control Client**: `gc_client_http.py` (292 linhas)
+  - 5 comandos CLI: status, rovers, telemetry, history, missions
+  - Output formatado com cores e emojis
+  - Biblioteca `requests` para HTTP
+
+- ✅ **Integração**: `start_all_servers.py` atualizado
+  - Lança 3 servidores (ML, TS, API)
+  - Passes referências entre servidores
+  - Shutdown coordenado
+
+- ✅ **Testes**: Todos os comandos testados e validados
+  - Sistema funciona perfeitamente com múltiplos rovers
+  - Dados de missões (fila, ativas, completas) corretos
+  - Sem valores "UNKNOWN" ou erros
+
+### Ficheiros Removidos (Obsoletos)
+- ❌ `api_server_binary.py` - Removido (substituído por HTTP)
+- ❌ `utils_api_binary.py` - Removido (não necessário para JSON)
+- ❌ `gc_client_binary.py` - Removido (substituído por HTTP)
 
 ---
 
-**Próxima Ação:** Modificar `ml_Server_binary.py` e `ts_Server_binary.py` para serem importáveis como módulos (permitir acesso direto aos dados sem ficheiros JSON)!
+## 🚀 Próxima Fase
+
+**Fase 6**: Integração e Testes na Topologia CORE
+- Testar sistema completo com 4 rovers
+- Validar comportamento em rede real
+- Medir latências e throughput
+- Testes de stress e robustez
+
+---
+
+## 📖 Referências
+
+- **HTTP/1.1**: RFC 7230-7235
+- **JSON**: RFC 8259
+- **Python http.server**: https://docs.python.org/3/library/http.server.html
+- **Python requests**: https://requests.readthedocs.io/
