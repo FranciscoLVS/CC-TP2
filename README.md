@@ -266,6 +266,44 @@ Ver instruções em cada ficheiro de documentação:
 
 ---
 
+## 🧪 Testar Mecanismos de Retransmissão
+
+Para observar claramente as **retransmissões UDP** do MissionLink em ação:
+
+### Opção 1: Aumentar Loss na Topologia CORE
+```
+# Na GUI do CORE, editar links:
+# - Right-click no link → Configure
+# - BER (Bit Error Rate): 15.0 (15% de perda)
+# - Delay: Manter 100-150ms
+# - Aplicar e observar logs
+```
+
+### Opção 2: Usar tc (Traffic Control) num Rover
+```bash
+# Dentro de um nó rover no CORE:
+sudo tc qdisc add dev eth0 root netem loss 20% delay 100ms
+
+# Remover após testes:
+sudo tc qdisc del dev eth0 root
+```
+
+### O que observar:
+- **Nave-Mãe**: Pacotes duplicados detectados ("[ML Server] ⚠️ Mensagem duplicada")
+- **Rover**: Retransmissões ("[R-001] ⚠️ Sem resposta, retransmitindo...")
+- **Timeout**: 3s por tentativa, máximo 5 tentativas
+- **Com 5% loss**: ~26% probabilidade de ver retransmissão em 1 minuto
+- **Com 20% loss**: ~67% probabilidade de retransmissão imediata
+
+### Configurações Atuais:
+```python
+ML_TIMEOUT = 3.0       # Timeout por tentativa
+ML_MAX_RETRIES = 5     # Máximo de retransmissões
+UPDATE_INTERVAL = 10   # Segundos entre mission updates
+```
+
+---
+
 ## 👥 Grupo PL309
 
 **Universidade do Minho - Engenharia Informática**  

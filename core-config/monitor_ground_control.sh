@@ -45,19 +45,19 @@ while true; do
     # Status do Sistema
     echo "📊 ESTADO DO SISTEMA"
     echo "────────────────────────────────────────────────────────────────"
-    python3 gc_client_http.py --status 2>/dev/null || echo "❌ API não acessível"
+    python3 gc_client_http.py --host $NAVE_MAE_IP --status 2>/dev/null || echo "❌ API não acessível"
     echo ""
     
     # Rovers Ativos
     echo "🤖 ROVERS ATIVOS"
     echo "────────────────────────────────────────────────────────────────"
-    python3 gc_client_http.py --rovers 2>/dev/null || echo "❌ Falha ao obter rovers"
+    python3 gc_client_http.py --host $NAVE_MAE_IP --rovers 2>/dev/null || echo "❌ Falha ao obter rovers"
     echo ""
     
     # Missões
     echo "📋 MISSÕES"
     echo "────────────────────────────────────────────────────────────────"
-    python3 gc_client_http.py --missions 2>/dev/null || echo "❌ Falha ao obter missões"
+    python3 gc_client_http.py --host $NAVE_MAE_IP --missions 2>/dev/null || echo "❌ Falha ao obter missões"
     echo ""
     
     echo "════════════════════════════════════════════════════════════════"
