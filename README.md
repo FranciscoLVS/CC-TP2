@@ -119,6 +119,9 @@ python3 ml_Client_binary.py R-001 127.0.0.1 5000 5001
 ```bash
 cd /home/francisco0504/uni/5semestre/CC/Trabalho/ground-control
 
+# Configurar IP da nave-mãe (opcional, default: 127.0.0.1)
+export API_HOST="10.0.5.21"  # Para ambiente CORE
+
 # Ver estado geral
 python3 gc_client_http.py --status
 
@@ -130,6 +133,9 @@ python3 gc_client_http.py --telemetry R-001
 
 # Listar missões
 python3 gc_client_http.py --missions
+
+# Ou especificar host diretamente
+python3 gc_client_http.py --host 10.0.5.21 --status
 ```
 
 ---

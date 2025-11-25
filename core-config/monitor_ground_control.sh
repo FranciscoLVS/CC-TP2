@@ -13,6 +13,9 @@ CODE_DIR="/tmp/cc-trabalho"
 NAVE_MAE_IP="10.0.5.21"  # Interface eth2 da nave-mãe ligada ao Ground Control
 UPDATE_INTERVAL=10
 
+# Exportar API_HOST para que gc_client_http.py use automaticamente
+export API_HOST="$NAVE_MAE_IP"
+
 # Verificar se código está disponível
 if [ ! -f "$CODE_DIR/ground-control/gc_client_http.py" ]; then
     echo "❌ Código não encontrado em $CODE_DIR"
@@ -45,19 +48,19 @@ while true; do
     # Status do Sistema
     echo "📊 ESTADO DO SISTEMA"
     echo "────────────────────────────────────────────────────────────────"
-    python3 gc_client_http.py --host $NAVE_MAE_IP --status 2>/dev/null || echo "❌ API não acessível"
+    python3 gc_client_http.py --status 2>/dev/null || echo "❌ API não acessível"
     echo ""
     
     # Rovers Ativos
     echo "🤖 ROVERS ATIVOS"
     echo "────────────────────────────────────────────────────────────────"
-    python3 gc_client_http.py --host $NAVE_MAE_IP --rovers 2>/dev/null || echo "❌ Falha ao obter rovers"
+    python3 gc_client_http.py --rovers 2>/dev/null || echo "❌ Falha ao obter rovers"
     echo ""
     
     # Missões
     echo "📋 MISSÕES"
     echo "────────────────────────────────────────────────────────────────"
-    python3 gc_client_http.py --host $NAVE_MAE_IP --missions 2>/dev/null || echo "❌ Falha ao obter missões"
+    python3 gc_client_http.py --missions 2>/dev/null || echo "❌ Falha ao obter missões"
     echo ""
     
     echo "════════════════════════════════════════════════════════════════"

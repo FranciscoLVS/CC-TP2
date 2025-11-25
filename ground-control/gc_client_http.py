@@ -11,6 +11,7 @@ Este cliente implementa:
 import requests
 import json
 import sys
+import os
 import argparse
 from datetime import datetime
 
@@ -245,8 +246,10 @@ Exemplos:
         """
     )
     
-    parser.add_argument('--host', default='127.0.0.1',
-                        help='Host do API Server (default: 127.0.0.1)')
+    # Default: variável ambiente API_HOST ou localhost
+    default_host = os.environ.get('API_HOST', '127.0.0.1')
+    parser.add_argument('--host', default=default_host,
+                        help=f'Host do API Server (default: {default_host}, env: API_HOST)')
     parser.add_argument('--port', type=int, default=8080,
                         help='Porta do API Server (default: 8080)')
     
