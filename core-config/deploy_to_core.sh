@@ -8,6 +8,9 @@
 
 set -e
 
+# Configurar TERM para ambientes sem terminal completo (CORE)
+export TERM=${TERM:-xterm}
+
 # Cores
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -53,7 +56,7 @@ echo "  4. Em cada nó, o código está em /tmp/cc-trabalho"
 echo ""
 echo "Comandos nos nós:"
 echo "  Nave-Mãe:  cd /tmp/cc-trabalho/nave-mae && python3 start_all_servers.py"
-echo "  Rover:     cd /tmp/cc-trabalho/rover && python3 ml_Client_binary.py R-001 10.0.0.1 5000 5001"
+echo "  Rover:     cd /tmp/cc-trabalho/rover && python3 ml_Client_binary.py R-001 10.0.10.20 5000 5001"
 echo "  GC:        cd /tmp/cc-trabalho/ground-control && python3 gc_client_http.py --status"
 echo ""
 echo "════════════════════════════════════════════════════════════════"

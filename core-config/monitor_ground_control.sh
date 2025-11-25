@@ -6,8 +6,11 @@
 # Executar no nó Ground Control do CORE
 #
 
+# Configurar TERM para ambientes sem terminal completo (CORE)
+export TERM=${TERM:-xterm}
+
 CODE_DIR="/tmp/cc-trabalho"
-NAVE_MAE_IP="10.0.0.1"
+NAVE_MAE_IP="10.0.5.21"  # Interface eth2 da nave-mãe ligada ao Ground Control
 UPDATE_INTERVAL=10
 
 # Verificar se código está disponível

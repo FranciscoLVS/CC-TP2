@@ -58,13 +58,21 @@ python3 start_all_servers.py
 ```bash
 # Duplo-clique em cada nó Rover → Terminal
 
-# Rover 1
+# Rover 1 (rover1 - 10.0.2.20)
 cd /tmp/cc-trabalho/rover
-python3 ml_Client_binary.py R-001 10.0.0.1 5000 5001
+python3 ml_Client_binary.py R-001 10.0.10.20 5000 5001
 
-# Rover 2
+# Rover 2 (rover2 - 10.0.3.20)
 cd /tmp/cc-trabalho/rover
-python3 ml_Client_binary.py R-002 10.0.0.1 5000 5001
+python3 ml_Client_binary.py R-002 10.0.10.20 5000 5001
+
+# Rover 3 (rover3 - 10.0.4.20)
+cd /tmp/cc-trabalho/rover
+python3 ml_Client_binary.py R-003 10.0.10.20 5000 5001
+
+# Rover 4 (rover4 - 10.0.9.20)
+cd /tmp/cc-trabalho/rover
+python3 ml_Client_binary.py R-004 10.0.10.20 5000 5001
 ```
 
 ### 5️⃣ Iniciar Ground Control
@@ -161,13 +169,13 @@ python3 start_all_servers.py > /tmp/nave-mae.log 2>&1 &
 
 # Em cada Rover
 cd /tmp/cc-trabalho/rover
-python3 ml_Client_binary.py R-001 10.0.0.1 5000 5001 > /tmp/rover-001.log 2>&1 &
+python3 ml_Client_binary.py R-001 10.0.10.20 5000 5001 > /tmp/rover-001.log 2>&1 &
 ```
 
 ### Estatísticas de Rede
 ```bash
-# Latência e perda
-ping 10.0.0.1 -c 100
+# Latência e perda (testar de um rover para a nave-mãe)
+ping 10.0.10.20 -c 100
 
 # Estatísticas TCP/UDP
 netstat -s
@@ -200,8 +208,8 @@ ps aux | grep start_all_servers
 netstat -tuln | grep 5000
 netstat -tuln | grep 5001
 
-# 3. Testar conectividade
-ping 10.0.0.1
+# 3. Testar conectividade (de um rover)
+ping 10.0.10.20
 
 # 4. Ver logs
 tail -f /tmp/nave-mae.log
@@ -209,8 +217,8 @@ tail -f /tmp/nave-mae.log
 
 ### Problema: API não responde
 ```bash
-# Testar diretamente
-curl http://10.0.0.1:8080/status
+# Testar diretamente (do Ground Control)
+curl http://10.0.5.21:8080/status
 
 # Verificar porta
 netstat -tuln | grep 8080

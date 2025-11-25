@@ -87,17 +87,19 @@ A topologia deve ter (no mínimo):
 - **1+ nós Satélites** (routers intermediários)
 - **1 nó Ground Control** (cliente API)
 
-#### 2.4 Configurar IPs (se ainda não estiver)
-Ver ficheiro `docs/ips.txt` ou criar mapeamento:
+#### 2.4 Configurar IPs (confirmar na topologia)
+IPs conforme topologia CORE fornecida:
 ```
-Nave-Mãe:      10.0.0.1
-Ground-Control: 10.0.0.2
-Rover-1:       10.0.1.1
-Rover-2:       10.0.1.2
-Rover-3:       10.0.1.3
-Rover-4:       10.0.1.4
-Satélite-1:    10.0.2.1
-Satélite-2:    10.0.2.2
+Nave-Mãe (Mother-ship):  10.0.10.20  (interface eth0 - Switch)
+                           10.0.5.21   (interface eth2 - Ground Control)
+Ground-Control:            10.0.5.20   (ligação direta à Nave-Mãe)
+Rover-1 (rover1):          10.0.2.20   (via Satellite1)
+Rover-2 (rover2):          10.0.3.20   (via Satellite2)
+Rover-3 (rover3):          10.0.4.20   (via Satellite2)
+Rover-4 (rover4):          10.0.9.20   (via Satelite3)
+Satellite1:                10.0.10.1   (Switch) + 10.0.2.1 + 10.0.6.1
+Satellite2:                10.0.10.2   (Switch) + 10.0.3.1 + 10.0.4.1 + 10.0.6.2 + 10.0.8.2
+Satelite3:                 10.0.10.3   (Switch) + 10.0.8.1 + 10.0.9.1
 ```
 
 ---
@@ -161,14 +163,17 @@ python3 start_all_servers.py
 # Para cada nó Rover → Terminal
 cd /tmp/cc-trabalho/rover
 
-# Rover 1
-python3 ml_Client_binary.py R-001 10.0.0.1 5000 5001
+# Rover 1 (IP: 10.0.2.20)
+python3 ml_Client_binary.py R-001 10.0.10.20 5000 5001
 
-# Rover 2
-python3 ml_Client_binary.py R-002 10.0.0.1 5000 5001
+# Rover 2 (IP: 10.0.3.20)
+python3 ml_Client_binary.py R-002 10.0.10.20 5000 5001
 
-# Rover 3 (se existir)
-python3 ml_Client_binary.py R-003 10.0.0.1 5000 5001
+# Rover 3 (IP: 10.0.4.20)
+python3 ml_Client_binary.py R-003 10.0.10.20 5000 5001
+
+# Rover 4 (IP: 10.0.9.20)
+python3 ml_Client_binary.py R-004 10.0.10.20 5000 5001
 
 # Cada rover deve conectar e começar a enviar telemetria
 ```
@@ -331,7 +336,7 @@ cd /tmp/cc-trabalho/nave-mae
 python3 start_all_servers.py > /tmp/nave-mae.log 2>&1 &
 
 cd /tmp/cc-trabalho/rover
-python3 ml_Client_binary.py R-001 10.0.0.1 5000 5001 > /tmp/rover-001.log 2>&1 &
+python3 ml_Client_binary.py R-001 10.0.10.20 5000 5001 > /tmp/rover-001.log 2>&1 &
 ```
 
 #### 6.3 Métricas de Rede
@@ -342,7 +347,7 @@ python3 ml_Client_binary.py R-001 10.0.0.1 5000 5001 > /tmp/rover-001.log 2>&1 &
 # Ou usar ferramentas dentro dos nós
 netstat -s  # Estatísticas de protocolos
 ss -s       # Resumo de sockets
-ping 10.0.0.1 -c 100  # Latência e perda
+ping 10.0.10.20 -c 100  # Latência e perda (de um rover para nave-mãe)
 ```
 
 ---
@@ -389,8 +394,8 @@ ping 10.0.0.1 -c 100  # Latência e perda
 #!/bin/bash
 # Teste completo na topologia CORE
 
-NAVE_IP="10.0.0.1"
-ROVERS=("R-001" "R-002" "R-003")
+NAVE_IP="10.0.10.20"  # IP da nave-mãe no Switch
+ROVERS=("R-001" "R-002" "R-003" "R-004")
 
 echo "═══════════════════════════════════════════"
 echo "  TESTE COMPLETO - CORE TOPOLOGY"
@@ -398,9 +403,10 @@ echo "════════════════════════�
 
 # 1. Testar conectividade
 echo "1. Testando conectividade..."
-for i in {1..4}; do
-    ping -c 3 10.0.1.$i && echo "✓ Rover $i alcançável" || echo "✗ Rover $i inacessível"
-done
+ping -c 3 10.0.2.20 && echo "✓ Rover 1 alcançável" || echo "✗ Rover 1 inacessível"
+ping -c 3 10.0.3.20 && echo "✓ Rover 2 alcançável" || echo "✗ Rover 2 inacessível"
+ping -c 3 10.0.4.20 && echo "✓ Rover 3 alcançável" || echo "✗ Rover 3 inacessível"
+ping -c 3 10.0.9.20 && echo "✓ Rover 4 alcançável" || echo "✗ Rover 4 inacessível"
 
 # 2. Testar API
 echo "2. Testando API HTTP..."
@@ -464,8 +470,8 @@ netstat -tuln | grep 8080
 # Verificar firewall
 sudo iptables -L
 
-# Testar conectividade
-ping 10.0.0.1
+# Testar conectividade (de um rover)
+ping 10.0.10.20
 ```
 
 ### Problema: Código não está nos nós CORE

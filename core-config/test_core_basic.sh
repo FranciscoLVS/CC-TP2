@@ -6,17 +6,22 @@
 # Executar DENTRO de um nó CORE após iniciar a sessão
 #
 
+# Configurar TERM para ambientes sem terminal completo (CORE)
+export TERM=${TERM:-xterm}
+
 # Cores
 GREEN='\033[0;32m'
 RED='\033[0;31m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-# IPs da topologia (ajustar conforme necessário)
-NAVE_MAE_IP="10.0.0.1"
-GROUND_CONTROL_IP="10.0.0.2"
-ROVER1_IP="10.0.1.1"
-ROVER2_IP="10.0.1.2"
+# IPs da topologia (conforme topologia CORE fornecida)
+NAVE_MAE_IP="10.0.10.20"       # Nave-mãe no Switch
+GROUND_CONTROL_IP="10.0.5.20"  # Ground Control
+ROVER1_IP="10.0.2.20"          # Rover 1
+ROVER2_IP="10.0.3.20"          # Rover 2
+ROVER3_IP="10.0.4.20"          # Rover 3
+ROVER4_IP="10.0.9.20"          # Rover 4
 
 # Portas
 ML_PORT=5000
