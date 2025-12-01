@@ -315,6 +315,8 @@ test_phase5_api() {
     fi
     
     # Teste 3: GET /telemetry/<id>
+    # Aguardar telemetria ser enviada (intervalo de 2s do cliente)
+    sleep 3
     print_test "Comando: gc_client_http.py --telemetry $ROVER_ID"
     if timeout 5 python3 gc_client_http.py --telemetry "$ROVER_ID" > "$LOG_DIR/gc_telemetry.log" 2>&1; then
         if grep -qi "TELEMETRIA.*$ROVER_ID\|Bateria\|Posição" "$LOG_DIR/gc_telemetry.log"; then
