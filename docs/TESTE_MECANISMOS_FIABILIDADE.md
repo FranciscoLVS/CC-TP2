@@ -86,14 +86,9 @@ python3 nave-mae/start_all_servers.py
 **Terminal 2 - Cliente (1 Rover):**
 ```bash
 cd /home/francisco0504/uni/5semestre/CC/Trabalho
-python3 rover/ml_Client_binary.py --rover-id R-001 --nave-ip 127.0.0.1
+python3 rover/ml_Client_binary.py R-001 127.0.0.1 5000 5001
 ```
-
-⚠️ **NÃO FAÇAS:**
-```bash
-cd rover  # ❌ ERRADO - vai dar erro "ModuleNotFoundError: No module named 'common'"
-python3 ml_Client_binary.py ...
-```
+Sintaxe: `<rover_id> <nave_ip> <ml_port_udp> <ts_port_tcp>`
 
 **Observar nos logs:**
 
@@ -102,6 +97,12 @@ python3 ml_Client_binary.py ...
 3. **ACK/NACK**: Ver mensagens tipo `→ ACK | seq=X` ou `→ NACK | reason=...`
 4. **Retry**: Desligar servidor temporariamente → ver "⚠️ Sem resposta, retransmitindo..."
 5. **Cache**: Ver "⚠️ REQUEST duplicado" + "🔄 Reenviando MISSION_ASSIGNMENT"
+
+⚠️ **NÃO FAÇAS:**
+```bash
+cd rover  # ❌ ERRADO - vai dar erro "ModuleNotFoundError: No module named 'common'"
+python3 ml_Client_binary.py R-001 127.0.0.1 5000 5001
+```
 
 ---
 
@@ -185,3 +186,13 @@ python3 tests/test_reliability_mechanisms.py
 - ✅ O `start_all_servers.py` inicia os 3 servidores (ML+TS+API) automaticamente
 - ⚠️ **Executa SEMPRE da raiz** (`/home/francisco0504/uni/5semestre/CC/Trabalho`)
 - ❌ **NÃO entres nas pastas** `nave-mae/`, `rover/` ou `tests/` antes de executar
+
+**Para o CORE:**
+```bash
+# Rover conecta ao IP eth0 da Nave-Mãe (10.0.10.20)
+python3 rover/ml_Client_binary.py R-001 10.0.10.20 5000 5001
+
+# Ground Control conecta ao IP eth2 da Nave-Mãe (10.0.5.21)
+cd ground-control
+python3 gc_client_http.py --host 10.0.5.21 --rovers
+```

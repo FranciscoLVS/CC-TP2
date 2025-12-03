@@ -13,7 +13,7 @@ Este script testa TODOS os mecanismos de fiabilidade implementados no CORE:
 DIFERENÇAS DA VERSÃO LOCALHOST:
 - Aceita IP da Nave-Mãe como argumento
 - Configurado para funcionar dentro de nós CORE
-- Usa IPs da topologia (10.0.5.21 para nave-mãe)
+- Usa IPs da topologia (10.0.10.20 para nave-mãe/rovers)
 """
 import sys
 import socket
@@ -32,7 +32,7 @@ from common.constants import MAGIC_NUMBER
 
 
 # Configurações
-DEFAULT_MOTHERSHIP_IP = "10.0.5.21"  # IP da Nave-Mãe no CORE
+DEFAULT_MOTHERSHIP_IP = "10.0.10.20"  # IP da Nave-Mãe no CORE (interface eth0)
 MOTHERSHIP_PORT = 5000
 TIMEOUT = 2.0
 ROVER_ID = "TEST-CORE"
