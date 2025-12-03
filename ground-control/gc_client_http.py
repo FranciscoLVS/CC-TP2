@@ -5,11 +5,10 @@ Fase 5 - Ground Control
 
 Este cliente implementa:
 - Protocolo HTTP REST + JSON
-- Comandos: --rovers, --telemetry <id>, --history <id>, --missions, --status
+- Comandos: --status, --rovers, --telemetry <id>, --missions
 - Interface de linha de comando
 """
 import requests
-import json
 import sys
 import os
 import argparse
@@ -147,43 +146,6 @@ def cmd_telemetry(api_url, rover_id):
         return 1
 
 
-def cmd_history(api_url, rover_id, limit=10):
-    """GET /history/<rover_id>?limit=N - Histórico de telemetria"""
-    try:
-        response = requests.get(f"{api_url}/history/{rover_id}?limit={limit}", timeout=5)
-        response.raise_for_status()
-        data = response.json()
-        
-        print("\n" + "="*70)
-        print(f"📜 HISTÓRICO - {data['rover_id']} (últimas {data['count']} entradas)")
-        print("="*70)
-        
-        if data['count'] == 0:
-            print("Sem histórico disponível.")
-            return 0
-        
-        for i, entry in enumerate(data['history'], 1):
-            print(f"\n[{i}] {format_timestamp(entry['timestamp'])}")
-            print(f"    Status: {entry['status']} | Bateria: {entry['battery']:.1f}%")
-            print(f"    Posição: ({entry['position']['x']:.2f}, {entry['position']['y']:.2f})")
-            print(f"    Velocidade: {entry['velocity']:.2f} m/s")
-            if entry['mission']:
-                print(f"    Missão: {entry['mission']}")
-        
-        print("="*70)
-        return 0
-    
-    except requests.exceptions.HTTPError as e:
-        if e.response.status_code == 404:
-            print(f"❌ Rover {rover_id} não encontrado")
-        else:
-            print(f"❌ Erro HTTP: {e}")
-        return 1
-    except requests.exceptions.RequestException as e:
-        print(f"❌ Erro ao contactar API: {e}")
-        return 1
-
-
 def cmd_missions(api_url):
     """GET /missions - Lista de missões"""
     try:
@@ -211,7 +173,10 @@ def cmd_missions(api_url):
             for mission in data['active']['missions']:
                 elapsed = datetime.now().timestamp() - mission['start_time']
                 print(f"  └─ {mission['mission_id']} → {mission['rover_id']}")
-                print(f"      {mission['type']} | Progresso: {mission['progress']:.1f}% | Tempo: {format_duration(elapsed)}")
+                print(
+                    f"      {mission['type']} | Progresso: {mission['progress']:.1f}% | "
+                    f"Tempo: {format_duration(elapsed)}"
+                )
         
         # Completas
         print(f"\n✅ COMPLETAS ({data['completed']['count']} últimas):")
@@ -220,7 +185,10 @@ def cmd_missions(api_url):
         else:
             for mission in data['completed']['missions'][-10:]:
                 print(f"  └─ {mission['mission_id']} → {mission['rover_id']}")
-                print(f"      {mission['type']} | Resultado: {mission['result']} | Duração: {format_duration(mission['duration'])}")
+                print(
+                    f"      {mission['type']} | Resultado: {mission['result']} | "
+                    f"Duração: {format_duration(mission['duration'])}"
+                )
         
         print("="*70)
         return 0
@@ -240,7 +208,6 @@ Exemplos:
   %(prog)s --status                    # Estado do sistema
   %(prog)s --rovers                    # Lista rovers ativos
   %(prog)s --telemetry R-001           # Telemetria do R-001
-  %(prog)s --history R-001 --limit 20  # Histórico (últimas 20)
   %(prog)s --missions                  # Lista missões
   %(prog)s --host 192.168.1.100        # API em outro host
         """
@@ -260,13 +227,8 @@ Exemplos:
                        help='GET /rovers - Lista rovers ativos')
     group.add_argument('--telemetry', metavar='ROVER_ID',
                        help='GET /telemetry/<id> - Telemetria atual')
-    group.add_argument('--history', metavar='ROVER_ID',
-                       help='GET /history/<id> - Histórico de telemetria')
     group.add_argument('--missions', action='store_true',
                        help='GET /missions - Lista missões')
-    
-    parser.add_argument('--limit', type=int, default=10,
-                        help='Limite de entradas no histórico (default: 10)')
     
     args = parser.parse_args()
     
@@ -281,8 +243,6 @@ Exemplos:
             return cmd_rovers(api_url)
         elif args.telemetry:
             return cmd_telemetry(api_url, args.telemetry)
-        elif args.history:
-            return cmd_history(api_url, args.history, args.limit)
         elif args.missions:
             return cmd_missions(api_url)
     except KeyboardInterrupt:

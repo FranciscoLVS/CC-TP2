@@ -13,7 +13,13 @@ Este servidor implementa:
 import socket
 import threading
 import time
-from utils_binary import decode_message, HEADER_SIZE
+import sys
+from pathlib import Path
+
+# Add parent directory to path for common module
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from common import decode_message, HEADER_SIZE
 
 
 class TelemetryServer:
@@ -112,8 +118,8 @@ class TelemetryServer:
                 while len(buffer) >= HEADER_SIZE:
                     try:
                         # Tentar decodificar header para saber tamanho do pacote
-                        from utils_binary import unpack_header
-                        header_info = unpack_header(buffer[:HEADER_SIZE])
+                        from common.header import unpack_header as unpack_hdr
+                        header_info = unpack_hdr(buffer[:HEADER_SIZE])
                         packet_size = HEADER_SIZE + header_info['payload_size']
                         
                         # Verificar se temos pacote completo
@@ -128,8 +134,18 @@ class TelemetryServer:
                         message = decode_message(packet)
                         
                         if message['type'] == 'TELEMETRY':
-                            telemetry = message['data']
-                            rover_id = telemetry.get("rover_id", "UNKNOWN")
+                            # decode_message retorna {'type': 'TELEMETRY', 'seq_num': X, 'data': {...}}
+                            # onde 'data' contém a telemetria com rover_id
+                            if 'data' in message:
+                                telemetry = message['data']
+                            else:
+                                # Fallback: telemetria pode estar no próprio message (versão antiga)
+                                telemetry = {k: v for k, v in message.items() if k not in ['type', 'seq_num']}
+                            
+                            rover_id = telemetry.get("rover_id")
+                            if not rover_id:
+                                print(f"[TelemetryServer] ⚠️ Telemetria sem rover_id: {list(telemetry.keys())[:5]}")
+                                continue
                             
                             # Armazenar telemetria
                             with self.telemetry_lock:

@@ -12,12 +12,19 @@ Este cliente implementa:
 import socket
 import time
 import sys
-from rover_sim import RoverSimulator
-from telemetry_client_binary import TelemetryClient
-from utils_binary import (
+from pathlib import Path
+
+# Add parent directory to path for common module
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from common import (
     decode_message, encode_request_mission, encode_mission_update,
-    encode_mission_complete, encode_ack, get_timestamp, HEADER_SIZE
+    encode_mission_complete, encode_ack, get_timestamp
 )
+
+# Import local modules from rover directory
+from rover.rover_sim import RoverSimulator
+from rover.telemetry_client_binary import TelemetryClient
 
 # Configurações
 ML_PORT_MOTHERSHIP = 5000
@@ -134,7 +141,10 @@ class MissionLinkClient:
         packet = encode_request_mission(self.rover_id, seq_num, get_timestamp())
         
         for attempt in range(1, ML_MAX_RETRIES + 1):
-            print(f"[{self.rover_id}] → Nave-Mãe | REQUEST_MISSION | seq={seq_num} | tentativa={attempt}")
+            print(
+                f"[{self.rover_id}] → Nave-Mãe | REQUEST_MISSION | "
+                f"seq={seq_num} | tentativa={attempt}"
+            )
             self._send_packet(packet)
             
             # Aguardar MISSION_ASSIGNMENT ou NACK
@@ -172,14 +182,20 @@ class MissionLinkClient:
                 print(f"\n[{self.rover_id}] 📊 Análise de Bateria:")
                 print(f"[{self.rover_id}]   Missão: {mission_id} ({mission_type}, {mission_duration}s)")
                 print(f"[{self.rover_id}]   Bateria atual: {current_battery:.1f}%")
-                print(f"[{self.rover_id}]   Bateria necessária: {battery_needed:.1f}% (consumo: {battery_required:.1f}% + margem: {safety_margin:.1f}%)")
+                print(
+                    f"[{self.rover_id}]   Bateria necessária: {battery_needed:.1f}% "
+                    f"(consumo: {battery_required:.1f}% + margem: {safety_margin:.1f}%)"
+                )
                 
                 # Verificar se tem bateria suficiente
                 if current_battery < battery_needed:
                     deficit = battery_needed - current_battery
                     
                     print(f"[{self.rover_id}] ❌ BATERIA INSUFICIENTE! Faltam {deficit:.1f}%")
-                    print(f"[{self.rover_id}] ❌ Rejeitando missão {mission_id} - entrando em modo CHARGING")
+                    print(
+                        f"[{self.rover_id}] ❌ Rejeitando missão {mission_id} - "
+                        f"entrando em modo CHARGING"
+                    )
                     
                     # Enviar ACK para não deixar servidor esperando
                     ack_packet = encode_ack(response['seq_num'])
@@ -192,7 +208,10 @@ class MissionLinkClient:
                         self.rover_id, mission_id, "ABORTED", seq_num, get_timestamp()
                     )
                     self._send_packet(complete_packet)
-                    print(f"[{self.rover_id}] → Nave-Mãe | MISSION_COMPLETE | ABORTED (bateria insuficiente)")
+                    print(
+                        f"[{self.rover_id}] → Nave-Mãe | MISSION_COMPLETE | "
+                        f"ABORTED (bateria insuficiente)"
+                    )
                     
                     # Aguardar ACK do COMPLETE
                     response_ack = self._receive_with_timeout(timeout=2.0)
@@ -219,7 +238,10 @@ class MissionLinkClient:
                 print(f"\n[{self.rover_id}] 🚀 Missão iniciada: {mission['mission_id']}")
                 print(f"[{self.rover_id}] Tipo: {mission['type']}")
                 print(f"[{self.rover_id}] Duração: {mission['duration']}s")
-                print(f"[{self.rover_id}] Alvo: ({mission['target']['x']:.1f}, {mission['target']['y']:.1f})")
+                print(
+                    f"[{self.rover_id}] Alvo: "
+                    f"({mission['target']['x']:.1f}, {mission['target']['y']:.1f})"
+                )
                 print(f"[{self.rover_id}] ✅ Missão {mission['mission_id']} recebida!")
                 
                 return True
@@ -364,7 +386,10 @@ class MissionLinkClient:
                     
                     # Verificar se ainda temos missão (pode ter sido limpa após COMPLETE)
                     if self.current_mission is None:
-                        print(f"[{self.rover_id}] ⚠️ Status IN_MISSION mas sem missão ativa, aguardando...")
+                        print(
+                            f"[{self.rover_id}] ⚠️ Status IN_MISSION mas sem missão ativa, "
+                            f"aguardando..."
+                        )
                         time.sleep(1)
                         continue
                     
@@ -378,7 +403,10 @@ class MissionLinkClient:
                     
                     # Debug: mostrar progresso
                     if int(time_since_last) % 5 == 0 and time_since_last > 0:  # A cada 5 segundos
-                        print(f"[{self.rover_id}] ⏱️ Progresso: {self.simulator.mission_progress:.1f}% | Próximo update em: {update_interval - time_since_last:.0f}s")
+                        print(
+                            f"[{self.rover_id}] ⏱️ Progresso: {self.simulator.mission_progress:.1f}% | "
+                            f"Próximo update em: {update_interval - time_since_last:.0f}s"
+                        )
                     
                     if time_since_last >= update_interval:
                         self.send_mission_update()
@@ -390,7 +418,10 @@ class MissionLinkClient:
                         
                         if self.simulator.status == "CHARGING":
                             # Abortada por bateria
-                            print(f"\n[{self.rover_id}] ⚠️ Missão {mission_id} ABORTADA (bateria baixa)!")
+                            print(
+                                f"\n[{self.rover_id}] ⚠️ Missão {mission_id} "
+                                f"ABORTADA (bateria baixa)!"
+                            )
                             self.simulator.complete_mission("ABORTED")  # Atualizar status do simulador
                             self.send_mission_complete("ABORTED")
                         else:
@@ -404,8 +435,13 @@ class MissionLinkClient:
                 elif self.simulator.status == "CHARGING":
                     # Carregar bateria
                     old_battery = self.simulator.battery
-                    self.simulator.battery = min(100.0, self.simulator.battery + self.simulator.charging_rate)
-                    print(f"[{self.rover_id}] 🔋 Carregando bateria: {old_battery:.1f}% → {self.simulator.battery:.1f}%")
+                    self.simulator.battery = min(
+                        100.0, self.simulator.battery + self.simulator.charging_rate
+                    )
+                    print(
+                        f"[{self.rover_id}] 🔋 Carregando bateria: {old_battery:.1f}% → "
+                        f"{self.simulator.battery:.1f}%"
+                    )
                     
                     # Se bateria cheia, voltar para IDLE
                     if self.simulator.battery >= 100.0:

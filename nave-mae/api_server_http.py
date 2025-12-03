@@ -5,7 +5,7 @@ Fase 5 - API Observation
 
 Este servidor implementa:
 - API HTTP REST (JSON)
-- 5 endpoints: /rovers, /telemetry/<id>, /history/<id>, /missions, /status
+- 4 endpoints: /status, /rovers, /telemetry/<id>, /missions
 - Acesso direto aos dados do MissionLink e TelemetryStream
 - Múltiplos clientes simultâneos
 """
@@ -60,12 +60,6 @@ class APIHandler(BaseHTTPRequestHandler):
                 rover_id = path.split('/')[2]
                 self.handle_get_telemetry(rover_id)
             
-            # GET /history/<rover_id>?limit=N
-            elif path.startswith('/history/'):
-                rover_id = path.split('/')[2]
-                limit = int(query.get('limit', [10])[0])
-                self.handle_get_history(rover_id, limit)
-            
             # GET /missions
             elif path == '/missions':
                 self.handle_list_missions()
@@ -108,7 +102,7 @@ class APIHandler(BaseHTTPRequestHandler):
         self._send_json(data)
     
     def handle_list_rovers(self):
-        """GET /rovers - Lista de rovers ativos"""
+        """GET /rovers - Lista de rovers ativos (apenas rovers com atividade nos últimos 30s)"""
         ml_server = self.server.ml_server
         ts_server = self.server.ts_server
         
@@ -116,8 +110,16 @@ class APIHandler(BaseHTTPRequestHandler):
             self._send_error_json("MissionLink Server not available", 503)
             return
         
+        ROVER_TIMEOUT = 30  # segundos
+        current_time = time.time()
+        
         rovers = []
         for rover_id, rover_data in ml_server.rovers.items():
+            # Filtrar rovers inativos (sem mensagens há mais de 30s)
+            last_seen = rover_data.get('last_seen', 0)
+            if current_time - last_seen > ROVER_TIMEOUT:
+                continue  # Rover inativo, pular
+            
             # Obter telemetria mais recente (se disponível)
             telemetry = None
             if ts_server and rover_id in ts_server.rover_telemetry:
@@ -133,7 +135,7 @@ class APIHandler(BaseHTTPRequestHandler):
             rovers.append({
                 'rover_id': rover_id,
                 'status': rover_data.get('status', 'UNKNOWN'),
-                'last_seen': rover_data.get('last_seen', 0),
+                'last_seen': last_seen,
                 'ip': rover_data.get('ip', 'unknown'),
                 'mission': rover_data.get('mission'),
                 'telemetry': telemetry
@@ -183,50 +185,6 @@ class APIHandler(BaseHTTPRequestHandler):
             'mission': telemetry.get('mission')
         })
     
-    def handle_get_history(self, rover_id, limit):
-        """GET /history/<rover_id>?limit=N - Histórico de telemetria"""
-        ts_server = self.server.ts_server
-        
-        if not ts_server:
-            self._send_error_json("TelemetryStream Server not available", 503)
-            return
-        
-        # Verificar se histórico existe (pode não estar implementado)
-        if not hasattr(ts_server, 'telemetry_history'):
-            self._send_error_json("History feature not implemented in TelemetryServer", 501)
-            return
-        
-        if rover_id not in ts_server.telemetry_history:
-            self._send_error_json(f"Rover {rover_id} not found", 404)
-            return
-        
-        history = ts_server.telemetry_history[rover_id][-limit:]
-        
-        entries = []
-        for entry in history:
-            # Extrair posição de forma segura
-            pos = entry.get('position', [0, 0])
-            if not isinstance(pos, list) or len(pos) < 2:
-                pos = [0, 0]
-            
-            entries.append({
-                'timestamp': entry.get('timestamp', 0),
-                'status': entry.get('status', 'UNKNOWN'),
-                'battery': entry.get('battery', 0),
-                'position': {
-                    'x': pos[0],
-                    'y': pos[1]
-                },
-                'velocity': entry.get('velocity', 0),
-                'mission': entry.get('mission')
-            })
-        
-        self._send_json({
-            'rover_id': rover_id,
-            'count': len(entries),
-            'history': entries
-        })
-    
     def handle_list_missions(self):
         """GET /missions - Lista de missões (ativas e completas)"""
         ml_server = self.server.ml_server
@@ -243,7 +201,7 @@ class APIHandler(BaseHTTPRequestHandler):
             queue.append({
                 'mission_id': mission.get('mission_id', 'UNKNOWN'),
                 'type': mission.get('type', 'UNKNOWN'),
-                'area': mission.get('area', [0, 0, 0, 0]),
+                'area': mission.get('area', {}),
                 'duration': mission.get('duration', 0)
             })
         
@@ -257,7 +215,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 'type': mission.get('type', 'UNKNOWN'),
                 'progress': mission_data.get('progress', 0),
                 'start_time': mission_data.get('start_time', 0),
-                'area': mission.get('area', [0, 0, 0, 0])
+                'area': mission.get('area', {})
             })
         
         # Missões completas (últimas 20)
@@ -353,7 +311,6 @@ class APIServer:
         print(f"  GET /status              - Estado geral do sistema")
         print(f"  GET /rovers              - Lista de rovers ativos")
         print(f"  GET /telemetry/<id>      - Telemetria atual de um rover")
-        print(f"  GET /history/<id>?limit  - Histórico de telemetria")
         print(f"  GET /missions            - Missões (fila, ativas, completas)")
         print("=" * 70)
         print()

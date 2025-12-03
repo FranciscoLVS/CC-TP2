@@ -147,11 +147,10 @@ python3 gc_client_http.py --host 10.0.5.21 --status
 Base URL: `http://127.0.0.1:8080`
 
 | Endpoint | Método | Descrição |
-|----------|--------|-----------|
+|----------|--------|-----------||
 | `/status` | GET | Estado geral do sistema (servidores, rovers conectados, missões) |
 | `/rovers` | GET | Lista de rovers ativos com telemetria |
 | `/telemetry/<id>` | GET | Telemetria atual de um rover específico |
-| `/history/<id>?limit=N` | GET | Histórico de telemetria (501 - feature opcional) |
 | `/missions` | GET | Missões na fila, ativas e completas |
 
 ### Exemplo de Uso

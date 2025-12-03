@@ -14,10 +14,14 @@ import socket
 import sys
 import time
 from collections import defaultdict
+from pathlib import Path
+
+# Add parent directory to path for common module
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 from mission_manager import MissionManager
-from utils_binary import (
-    decode_message, encode_mission_assignment, encode_ack, encode_nack,
-    get_timestamp, HEADER_SIZE
+from common import (
+    decode_message, encode_mission_assignment, encode_ack, encode_nack
 )
 
 # Configurações

@@ -336,19 +336,7 @@ test_phase5_api() {
         cat "$LOG_DIR/gc_telemetry.log" 2>/dev/null || true
     fi
     
-    # Teste 4: GET /history/<id> (opcional)
-    print_test "Comando: gc_client_http.py --history $ROVER_ID --limit 5"
-    if timeout 5 python3 gc_client_http.py --history "$ROVER_ID" --limit 5 > "$LOG_DIR/gc_history.log" 2>&1; then
-        if grep -qi "HISTÓRICO\|history" "$LOG_DIR/gc_history.log"; then
-            print_success "GET /history/<id> funcional"
-        else
-            print_info "GET /history/<id> implementado mas sem dados suficientes"
-        fi
-    else
-        print_info "GET /history/<id> não testado (pode não ter histórico ainda)"
-    fi
-    
-    # Teste 5: GET /missions
+    # Teste 4: GET /missions
     print_test "Comando: gc_client_http.py --missions"
     if timeout 5 python3 gc_client_http.py --missions > "$LOG_DIR/gc_missions.log" 2>&1; then
         if grep -qi "MISSÕES\|missions\|FILA\|ATIVAS" "$LOG_DIR/gc_missions.log"; then

@@ -11,7 +11,6 @@ Este módulo gere:
 """
 import random
 import time
-from collections import defaultdict
 
 
 class MissionManager:

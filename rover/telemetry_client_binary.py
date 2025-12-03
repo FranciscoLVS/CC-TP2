@@ -13,7 +13,13 @@ Este cliente implementa:
 import socket
 import threading
 import time
-from utils_binary import encode_telemetry, get_timestamp
+import sys
+from pathlib import Path
+
+# Add parent directory to path for common module
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from common import encode_telemetry
 
 
 class TelemetryClient:

@@ -155,29 +155,7 @@ Missão: M-001
 
 ---
 
-**c) Histórico de telemetria:**
-```bash
-python3 gc_client_http.py --history <ROVER_ID> --limit <N>
-```
-
-**Exemplo:**
-```bash
-python3 gc_client_http.py --history R-001 --limit 10
-```
-
-**Saída esperada:**
-```
-======================================================================
-📜 HISTÓRICO - R-001 (últimas 10 entradas)
-======================================================================
-
-[1] 2025-11-25 15:30:45
-    Status: IN_MISSION | Bateria: 85.3%
-    Posição: (12.50, 8.30)
-    Velocidade: 2.10 m/s
-    Missão: M-001
-
-[2] 2025-11-25 15:30:43
+**c) Listar missões:**
     Status: IN_MISSION | Bateria: 85.4%
     Posição: (12.30, 8.10)
     Velocidade: 2.05 m/s

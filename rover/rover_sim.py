@@ -11,7 +11,6 @@ Este simulador implementa:
 - Cálculo de progresso (0% → 100%)
 """
 import time
-import random
 
 
 class RoverSimulator:
@@ -28,6 +27,9 @@ class RoverSimulator:
     
     # Estados possíveis
     STATES = ["IDLE", "WAITING_MISSION", "IN_MISSION", "CHARGING", "ERROR"]
+    
+    # Intervalo de telemetria (segundos)
+    TELEMETRY_INTERVAL = 0.1
     
     def __init__(self, rover_id, initial_battery=100.0, initial_position=(0.0, 0.0)):
         """
@@ -292,7 +294,10 @@ class RoverSimulator:
             print(f"Tipo:            {self.current_mission['type']}")
             print(f"Progresso:       {self.mission_progress:.1f}%")
             if self.target_position:
-                print(f"Alvo:            ({self.target_position[0]:.1f}, {self.target_position[1]:.1f})")
+                print(
+                    f"Alvo:            "
+                    f"({self.target_position[0]:.1f}, {self.target_position[1]:.1f})"
+                )
         else:
             print(f"Missão:          Nenhuma")
         
