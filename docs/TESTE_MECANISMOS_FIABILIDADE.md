@@ -48,18 +48,22 @@ def calculate_checksum(data):
 
 ## 🧪 Como Testar
 
+⚠️ **IMPORTANTE: Executa SEMPRE da raiz do projeto** (`/home/francisco0504/uni/5semestre/CC/Trabalho`)  
+Os scripts usam `sys.path.insert` para encontrar o módulo `common` e só funcionam corretamente se executados desta forma.
+
 ### Método 1: Script Automático (Recomendado)
 
-**Terminal 1 - Iniciar Servidor:**
+**Terminal 1 - Iniciar TODOS os Servidores:**
 ```bash
-cd /home/francisco0504/uni/5semestre/CC/Trabalho/nave-mae
-python3 ml_Server_binary.py
+cd /home/francisco0504/uni/5semestre/CC/Trabalho
+python3 nave-mae/start_all_servers.py
 ```
+Isto inicia: ML Server (UDP:5000) + TS Server (TCP:5001) + API Server (HTTP:8080)
 
 **Terminal 2 - Executar Testes:**
 ```bash
-cd /home/francisco0504/uni/5semestre/CC/Trabalho/tests
-python3 test_reliability_mechanisms.py
+cd /home/francisco0504/uni/5semestre/CC/Trabalho
+python3 tests/test_reliability_mechanisms.py
 ```
 
 **O script testa:**
@@ -73,16 +77,22 @@ python3 test_reliability_mechanisms.py
 
 ### Método 2: Teste Manual Completo
 
-**Terminal 1 - Servidor:**
+**Terminal 1 - Servidores (ML + TS + API):**
 ```bash
-cd nave-mae
-python3 ml_Server_binary.py
+cd /home/francisco0504/uni/5semestre/CC/Trabalho
+python3 nave-mae/start_all_servers.py
 ```
 
 **Terminal 2 - Cliente (1 Rover):**
 ```bash
-cd rover
-python3 ml_Client_binary.py --rover-id R-001 --nave-ip 127.0.0.1
+cd /home/francisco0504/uni/5semestre/CC/Trabalho
+python3 rover/ml_Client_binary.py --rover-id R-001 --nave-ip 127.0.0.1
+```
+
+⚠️ **NÃO FAÇAS:**
+```bash
+cd rover  # ❌ ERRADO - vai dar erro "ModuleNotFoundError: No module named 'common'"
+python3 ml_Client_binary.py ...
 ```
 
 **Observar nos logs:**
@@ -98,8 +108,8 @@ python3 ml_Client_binary.py --rover-id R-001 --nave-ip 127.0.0.1
 ### Método 3: Teste de Stress (4 Rovers)
 
 ```bash
-cd tests
-./launch_4_rovers.sh
+cd /home/francisco0504/uni/5semestre/CC/Trabalho
+./tests/launch_4_rovers.sh
 ```
 
 Este teste valida:
@@ -161,9 +171,17 @@ grep -n "response_cache" nave-mae/ml_Server_binary.py
 
 **Para testar rapidamente:**
 ```bash
-# Terminal 1
-cd nave-mae && python3 ml_Server_binary.py
+# Sempre executar da RAIZ do projeto
+cd /home/francisco0504/uni/5semestre/CC/Trabalho
 
-# Terminal 2
-cd tests && python3 test_reliability_mechanisms.py
+# Terminal 1 - Servidores completos
+python3 nave-mae/start_all_servers.py
+
+# Terminal 2 - Testes de fiabilidade
+python3 tests/test_reliability_mechanisms.py
 ```
+
+**Notas:**
+- ✅ O `start_all_servers.py` inicia os 3 servidores (ML+TS+API) automaticamente
+- ⚠️ **Executa SEMPRE da raiz** (`/home/francisco0504/uni/5semestre/CC/Trabalho`)
+- ❌ **NÃO entres nas pastas** `nave-mae/`, `rover/` ou `tests/` antes de executar
