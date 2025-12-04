@@ -206,21 +206,35 @@ class MissionLinkClient:
                     self._send_packet(ack_packet)
                     print(f"[{self.rover_id}] → Nave-Mãe | ACK | seq={response['seq_num']}")
                     
-                    # Enviar MISSION_COMPLETE ABORTED imediatamente para limpar estado do servidor
+                    # Enviar MISSION_COMPLETE ABORTED com retry loop
                     seq_num = self._next_seq_num()
                     complete_packet = encode_mission_complete(
                         self.rover_id, mission_id, "ABORTED", seq_num, get_timestamp()
                     )
-                    self._send_packet(complete_packet)
-                    print(
-                        f"[{self.rover_id}] → Nave-Mãe | MISSION_COMPLETE | "
-                        f"ABORTED (bateria insuficiente)"
-                    )
                     
-                    # Aguardar ACK do COMPLETE
-                    response_ack = self._receive_with_timeout(timeout=2.0)
-                    if response_ack and response_ack['type'] == 'ACK':
-                        print(f"[{self.rover_id}] ✅ Rejeição confirmada pela Nave-Mãe")
+                    print(f"[{self.rover_id}] 🏁 Enviando MISSION_COMPLETE (ABORTED)...")
+                    print(f"[{self.rover_id}] 🔍 DEBUG Hex: {complete_packet[:16].hex()}")
+                    
+                    # Retry loop para garantir entrega
+                    rejection_confirmed = False
+                    for attempt in range(1, ML_MAX_RETRIES + 1):
+                        print(f"[{self.rover_id}] → Nave-Mãe | MISSION_COMPLETE (ABORTED) | seq={seq_num}")
+                        self._send_packet(complete_packet)
+                        
+                        # Aguardar ACK
+                        response_ack = self._receive_with_timeout(timeout=2.0)
+                        
+                        if response_ack and response_ack['type'] == 'ACK':
+                            print(f"[{self.rover_id}] ✅ Rejeição confirmada pela Nave-Mãe")
+                            rejection_confirmed = True
+                            break
+                        
+                        if attempt < ML_MAX_RETRIES:
+                            print(f"[{self.rover_id}] ⚠️ Sem ACK para ABORT, retransmitindo...")
+                    
+                    if not rejection_confirmed:
+                        print(f"[{self.rover_id}] ❌ Falha ao confirmar ABORT após {ML_MAX_RETRIES} tentativas")
+                        # Mesmo sem confirmação, temos que abortar localmente
                     
                     # Mudar para modo CHARGING
                     self.simulator.status = "CHARGING"
@@ -319,6 +333,9 @@ class MissionLinkClient:
         packet = encode_mission_complete(
             self.rover_id, mission_id, result, seq_num, get_timestamp()
         )
+        
+        # DEBUG: Hex dump do pacote gerado
+        print(f"[{self.rover_id}] 🔍 DEBUG Hex: {packet[:16].hex()}")
         
         for attempt in range(1, ML_MAX_RETRIES + 1):
             print(f"[{self.rover_id}] → Nave-Mãe | MISSION_COMPLETE | seq={seq_num}")

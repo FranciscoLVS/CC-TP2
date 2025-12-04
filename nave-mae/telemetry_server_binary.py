@@ -158,10 +158,13 @@ class TelemetryServer:
                             status = telemetry.get("status", "?")
                             battery = telemetry.get("battery", 0)
                             pos = telemetry.get("position", {})
+                            vel = telemetry.get("velocity", 0.0)
+                            temp = telemetry.get("temperature", 0.0)
                             
                             print(f"[TS] 📊 {rover_id} | {status} | "
-                                  f"Battery: {battery:.1f}% | "
-                                  f"Pos: ({pos.get('x', 0):.1f}, {pos.get('y', 0):.1f})")
+                                  f"Bat: {battery:.1f}% | "
+                                  f"Pos: ({pos.get('x', 0):.1f}, {pos.get('y', 0):.1f}) | "
+                                  f"Vel: {vel:.2f}m/s | Temp: {temp:.1f}°C")
                             
                             # Se em missão, mostrar progresso
                             if "mission" in telemetry:
