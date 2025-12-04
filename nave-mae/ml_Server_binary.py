@@ -185,15 +185,15 @@ class MissionLinkServer:
             'progress': 0.0
         }
         
-        # Enviar MISSION_ASSIGNMENT (binário)
-        packet = encode_mission_assignment(mission, self._next_seq_num())
+        # Enviar MISSION_ASSIGNMENT (binário) - usar seq_num do REQUEST do rover
+        packet = encode_mission_assignment(mission, seq_num)
         self._send_packet(packet, addr)
         
         # Marcar como recebido DEPOIS de processar com sucesso
         self._mark_as_received(rover_id, seq_num)
         
-        # Guardar no cache para possíveis retransmissões
-        self.response_cache[(rover_id, seq_num)] = packet
+        # Guardar no cache para possíveis retransmissões (chave inclui msg_type)
+        self.response_cache[(rover_id, 'REQUEST_MISSION', seq_num)] = packet
         
         print(f"[ML Server] ✓ {mission['mission_id']} ({mission['type']}) → {rover_id}")
     
@@ -227,9 +227,9 @@ class MissionLinkServer:
             # Enviar ACK
             self._send_ack(seq_num, addr)
             
-            # Guardar ACK no cache para retransmissões
+            # Guardar ACK no cache para retransmissões (chave inclui msg_type)
             ack_packet = encode_ack(seq_num)
-            self.response_cache[(rover_id, seq_num)] = ack_packet
+            self.response_cache[(rover_id, 'MISSION_UPDATE', seq_num)] = ack_packet
         else:
             print(f"[ML Server] ⚠️ Missão {mission_id} não encontrada")
             self._send_nack(seq_num, "UNKNOWN_MISSION", addr)
@@ -267,9 +267,9 @@ class MissionLinkServer:
             # Enviar ACK
             self._send_ack(seq_num, addr)
             
-            # Guardar ACK no cache para retransmissões
+            # Guardar ACK no cache para retransmissões (chave inclui msg_type)
             ack_packet = encode_ack(seq_num)
-            self.response_cache[(rover_id, seq_num)] = ack_packet
+            self.response_cache[(rover_id, 'MISSION_COMPLETE', seq_num)] = ack_packet
         else:
             print(f"[ML Server] ⚠️ Missão {mission_id} não encontrada")
             self._send_nack(seq_num, "UNKNOWN_MISSION", addr)
@@ -319,8 +319,8 @@ class MissionLinkServer:
                     # Verificar duplicado
                     if self._is_duplicate(rover_id, seq_num):
                         print(f"[ML Server] 🔄 REQUEST duplicado (seq={seq_num}) - retransmitindo do cache")
-                        # Reenviar MISSION_ASSIGNMENT se estiver no cache
-                        cached_response = self.response_cache.get((rover_id, seq_num))
+                        # Reenviar MISSION_ASSIGNMENT se estiver no cache (chave inclui msg_type)
+                        cached_response = self.response_cache.get((rover_id, 'REQUEST_MISSION', seq_num))
                         if cached_response:
                             self._send_packet(cached_response, addr)
                             print(f"[ML Server] ✓ MISSION_ASSIGNMENT reenviado")
@@ -340,8 +340,8 @@ class MissionLinkServer:
                     
                     if self._is_duplicate(rover_id, seq_num):
                         print(f"[ML Server] 🔄 UPDATE duplicado (seq={seq_num}) - retransmitindo ACK do cache")
-                        # Reenviar ACK se estiver no cache
-                        cached_response = self.response_cache.get((rover_id, seq_num))
+                        # Reenviar ACK se estiver no cache (chave inclui msg_type)
+                        cached_response = self.response_cache.get((rover_id, 'MISSION_UPDATE', seq_num))
                         if cached_response:
                             self._send_packet(cached_response, addr)
                         else:
@@ -361,8 +361,8 @@ class MissionLinkServer:
                     
                     if self._is_duplicate(rover_id, seq_num):
                         print(f"[ML Server] 🔄 COMPLETE duplicado (seq={seq_num}) - retransmitindo ACK do cache")
-                        # Reenviar ACK se estiver no cache
-                        cached_response = self.response_cache.get((rover_id, seq_num))
+                        # Reenviar ACK se estiver no cache (chave inclui msg_type)
+                        cached_response = self.response_cache.get((rover_id, 'MISSION_COMPLETE', seq_num))
                         if cached_response:
                             self._send_packet(cached_response, addr)
                         else:

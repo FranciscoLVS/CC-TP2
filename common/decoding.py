@@ -28,6 +28,10 @@ def decode_message(data):
     if len(data) < HEADER_SIZE:
         raise ValueError(f"Mensagem muito pequena: {len(data)} bytes")
     
+    # DEBUG: Mostrar primeiros bytes do pacote raw
+    print(f"[DECODE] 📦 Raw packet (first 32B): {data[:32].hex()}")
+    print(f"[DECODE] 📦 Byte 3 (msg_type): 0x{data[3]:02X}")
+    
     # 1. Desempacotar header
     header = unpack_header(data)
     msg_type = header['msg_type']
