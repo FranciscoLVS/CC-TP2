@@ -355,22 +355,22 @@ Para cada rover (n1, n2, n3, n9), abrir shell e executar:
 
 **Rover 1 (n1):**
 ```bash
-python3 ml_Client_binary.py R-001 10.0.10.20 5000
+python3 ml_Client_binary.py R-001 10.0.10.20 5000 6000
 ```
 
 **Rover 2 (n2):**
 ```bash
-python3 ml_Client_binary.py R-002 10.0.10.20 5000
+python3 ml_Client_binary.py R-002 10.0.10.20 5000 6000
 ```
 
 **Rover 3 (n3):**
 ```bash
-python3 ml_Client_binary.py R-003 10.0.10.20 5000
+python3 ml_Client_binary.py R-003 10.0.10.20 5000 6000
 ```
 
 **Rover 4 (n9):**
 ```bash
-python3 ml_Client_binary.py R-004 10.0.10.20 5000
+python3 ml_Client_binary.py R-004 10.0.10.20 5000 6000
 ```
 
 > **⚠️ IMPORTANTE:**  

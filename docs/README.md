@@ -66,12 +66,12 @@ Consulte **[FASE5_API_OBSERVACAO.md](FASE5_API_OBSERVACAO.md)** para:
 
 ### Nave-Mãe (Mothership)
 - **MissionLink Server** (UDP) - Porta 5000
-- **TelemetryStream Server** (TCP) - Porta 5001
+- **TelemetryStream Server** (TCP) - Porta 6000
 - **API Observation Server** (HTTP) - Porta 8080
 
 ### Rover
 - **MissionLink Client** (UDP) - Conecta à porta 5000
-- **TelemetryStream Client** (TCP) - Conecta à porta 5001
+- **TelemetryStream Client** (TCP) - Conecta à porta 6000
 - **Rover Simulator** - Simula movimento e missões
 
 ### Ground Control

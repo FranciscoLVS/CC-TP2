@@ -112,7 +112,7 @@ Isto inicia:
 **Terminal 2 - Rover:**
 ```bash
 cd /home/francisco0504/uni/5semestre/CC/Trabalho/rover
-python3 ml_Client_binary.py R-001 127.0.0.1 5000 5001
+python3 ml_Client_binary.py R-001 127.0.0.1 5000 6000
 ```
 
 **Terminal 3 - Ground Control (Observação):** ✅

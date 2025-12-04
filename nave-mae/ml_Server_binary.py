@@ -63,9 +63,15 @@ class MissionLinkServer:
         # Tracking de rovers (para API)
         self.rovers = {}  # {rover_id: {'status': str, 'last_seen': float, 'mission': dict}}
         
-        print(f"[ML Server] ✓ Iniciado em {host}:{port}")
-        print(f"[ML Server] ✓ Mission Manager ativo")
-        print(f"[ML Server] ✓ Protocolo BINÁRIO ativo (CRC32)")
+        print("="*70)
+        print("🚀 MISSIONLINK SERVER ATIVO (PROTOCOLO BINÁRIO)")
+        print("="*70)
+        print(f"Bind: {host}:{port} (UDP)")
+        print(f"Missões na fila: {len(self.mission_manager.mission_queue)}")
+        print(f"Buffers: {BUFFER_SIZE}")
+        print(f"Encoding: Binário (struct + CRC32)")
+        print("="*70)
+        print()
     
     def _next_seq_num(self):
         """Incrementar e retornar próximo número de sequência"""
@@ -281,15 +287,6 @@ class MissionLinkServer:
     
     def run(self):
         """Loop principal do servidor"""
-        print("\n" + "=" * 70)
-        print("🚀 MISSIONLINK SERVER ATIVO (PROTOCOLO BINÁRIO)")
-        print("=" * 70)
-        print(f"Bind: {self.host}:{self.port} (UDP)")
-        print(f"Missões na fila: {len(self.mission_manager.mission_queue)}")
-        print(f"Auto-generate: {self.mission_manager.auto_generate}")
-        print(f"Encoding: BINÁRIO (struct + CRC32)")
-        print("=" * 70)
-        print()
         print("[ML Server] 👂 A aguardar mensagens...\n")
         
         while True:

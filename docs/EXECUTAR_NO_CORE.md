@@ -10,7 +10,7 @@
 ### Localhost (Testes Locais):
 - Todos os componentes no mesmo computador
 - Nave-Mãe: `127.0.0.1` (localhost)
-- Portas: ML=5000 (UDP), TS=5001 (TCP), API=8080 (HTTP)
+- Portas: ML=5000 (UDP), TS=6000 (TCP), API=8080 (HTTP)
 
 ### CORE (Simulação de Rede):
 - Componentes em nós diferentes (VMs virtuais)
@@ -38,7 +38,7 @@
 │                                                             │
 │  Serviços:                                                  │
 │  - MissionLink (UDP): porta 5000                            │
-│  - TelemetryStream (TCP): porta 5001                        │
+│  - TelemetryStream (TCP): porta 6000                        │
 │  - API HTTP: porta 8080                                     │
 └─────────────────────────────────────────────────────────────┘
                      [eth0: 10.0.10.20]
@@ -77,7 +77,7 @@ python3 api_server_http.py &
 netstat -tuln | grep -E '5000|5001|8080'
 # Deve mostrar:
 # udp  0.0.0.0:5000  (MissionLink)
-# tcp  0.0.0.0:5001  (TelemetryStream)
+# tcp  0.0.0.0:6000  (TelemetryStream)
 # tcp  0.0.0.0:8080  (API HTTP)
 ```
 
@@ -91,20 +91,20 @@ netstat -tuln | grep -E '5000|5001|8080'
 cd /path/to/CC/Trabalho/rover
 
 # Rover1 conecta à Nave-Mãe via 10.0.10.20
-python3 ml_Client_binary.py R-001 10.0.10.20 5000 5001
+python3 ml_Client_binary.py R-001 10.0.10.20 5000 6000
 ```
 
 **Para os outros rovers:**
 
 ```bash
 # No nó rover2 (n2):
-python3 ml_Client_binary.py R-002 10.0.10.20 5000 5001
+python3 ml_Client_binary.py R-002 10.0.10.20 5000 6000
 
 # No nó rover3 (n3):
-python3 ml_Client_binary.py R-003 10.0.10.20 5000 5001
+python3 ml_Client_binary.py R-003 10.0.10.20 5000 6000
 
 # No nó rover4 (n4):
-python3 ml_Client_binary.py R-004 10.0.10.20 5000 5001
+python3 ml_Client_binary.py R-004 10.0.10.20 5000 6000
 ```
 
 ---
@@ -163,7 +163,7 @@ nc -u -v 10.0.10.20 5000
 # Deve mostrar: Connection succeeded
 
 # Testar conectividade TCP (TelemetryStream)
-nc -v 10.0.10.20 5001
+nc -v 10.0.10.20 6000
 # Deve mostrar: Connection succeeded
 ```
 
@@ -204,12 +204,12 @@ python3 gc_client_http.py --status
 **Solução:**
 ```bash
 # 1. Verificar IP correto (rovers usam 10.0.10.20, NÃO 10.0.5.21)
-python3 ml_Client_binary.py R-001 10.0.10.20 5000 5001
+python3 ml_Client_binary.py R-001 10.0.10.20 5000 6000
 
 # 2. Verificar se servidores estão ativos na Nave-Mãe
 # (executar no nó Mother-ship)
 ps aux | grep python
-netstat -tuln | grep -E '5000|5001|8080'
+netstat -tuln | grep -E '5000|6000|8080'
 ```
 
 ---
@@ -240,7 +240,7 @@ vtysh -c "show ip ospf neighbor"
 
 | Componente | Nó CORE | IP para Conectar | Portas |
 |------------|---------|------------------|--------|
-| **Nave-Mãe (Rovers)** | n7 | `10.0.10.20` | UDP 5000, TCP 5001 |
+| **Nave-Mãe (Rovers)** | n7 | `10.0.10.20` | UDP 5000, TCP 6000 |
 | **Nave-Mãe (Ground)** | n7 | `10.0.5.21` | HTTP 8080 |
 | **Ground Control** | n8 | `10.0.5.20` | - |
 | **Rover1** | n1 | `10.0.2.20` | - |

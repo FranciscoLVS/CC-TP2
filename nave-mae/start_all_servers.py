@@ -54,7 +54,7 @@ ML_HOST = '0.0.0.0'
 ML_PORT = 5000
 
 TS_HOST = '0.0.0.0'
-TS_PORT = 5001
+TS_PORT = 6000
 
 API_HOST = '0.0.0.0'
 API_PORT = 8080
@@ -83,9 +83,9 @@ def print_instructions():
     print(f"{Colors.YELLOW}{'─' * 70}{Colors.RESET}")
     print(f"  {Colors.GREEN}1.{Colors.RESET} Servidores iniciados - aguardando conexões...")
     print(f"  {Colors.GREEN}2.{Colors.RESET} Execute o rover em outro terminal (localhost):")
-    print(f"     {Colors.CYAN}python3 rover/ml_Client_binary.py R-001 127.0.0.1 5000 5001{Colors.RESET}")
+    print(f"     {Colors.CYAN}python3 rover/ml_Client_binary.py R-001 127.0.0.1 5000 6000{Colors.RESET}")
     print(f"  {Colors.GREEN} {Colors.RESET} Ou no CORE (ajustar IP para 10.0.10.20):")
-    print(f"     {Colors.CYAN}python3 rover/ml_Client_binary.py R-001 10.0.10.20 5000 5001{Colors.RESET}")
+    print(f"     {Colors.CYAN}python3 rover/ml_Client_binary.py R-001 10.0.10.20 5000 6000{Colors.RESET}")
     print(f"  {Colors.GREEN}3.{Colors.RESET} Consulte status via Ground Control (localhost):")
     print(f"     {Colors.CYAN}python3 ground-control/gc_client_http.py --rovers{Colors.RESET}")
     print(f"     {Colors.CYAN}python3 ground-control/gc_client_http.py --telemetry R-001{Colors.RESET}")

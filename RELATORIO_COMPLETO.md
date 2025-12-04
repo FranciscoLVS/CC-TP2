@@ -1149,7 +1149,7 @@ python3 start_all_servers.py
 
 # 2. Em cada Rover (10.0.X.20)
 cd /home/francisco0504/uni/5semestre/CC/Trabalho/rover
-python3 ml_Client_binary.py R-00X 10.0.10.20
+python3 ml_Client_binary.py R-00X 10.0.10.20 5000 6000
 
 # 3. No Ground Control (10.0.5.20)
 cd /home/francisco0504/uni/5semestre/CC/Trabalho/ground-control
@@ -1494,7 +1494,7 @@ ground-control/   240 linhas (8%)
 cd nave-mae && python3 start_all_servers.py
 
 # Rover
-cd rover && python3 ml_Client_binary.py R-001 10.0.10.20
+cd rover && python3 ml_Client_binary.py R-001 10.0.10.20 5000 6000
 
 # Ground Control
 cd ground-control && python3 gc_client_http.py status

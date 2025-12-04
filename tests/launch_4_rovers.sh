@@ -8,7 +8,7 @@
 
 NAVE_HOST="127.0.0.1"
 ML_PORT="5000"
-TS_PORT="5001"
+TS_PORT="6000"
 
 echo "========================================================================"
 echo "🚀 TESTE MULTI-ROVER - LAUNCHER"

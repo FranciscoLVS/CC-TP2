@@ -405,7 +405,7 @@ if self._is_duplicate(rover_id, seq_num):
 ---
 
 ### ✅ **4.2 TelemetryStream (TCP)**
-**Porta:** 5001  
+**Porta:** 6000  
 **Encoding:** Binário (struct + CRC32)  
 **Integração:** Opcional no ML Client
 

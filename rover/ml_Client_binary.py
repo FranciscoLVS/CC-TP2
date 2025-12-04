@@ -482,7 +482,7 @@ def main():
         print("Exemplos:")
         print("  Localhost (ML apenas):  python3 ml_Client_binary.py R-001 127.0.0.1 5000")
         print("  Localhost (ML + TS):    python3 ml_Client_binary.py R-001 127.0.0.1 5000 5001")
-        print("  CORE (ML + TS):         python3 ml_Client_binary.py R-001 10.0.10.20 5000 5001")
+        print("  CORE (ML + TS):         python3 ml_Client_binary.py R-001 10.0.10.20 5000 6000")
         sys.exit(1)
     
     rover_id = sys.argv[1]

@@ -25,13 +25,13 @@ from common import decode_message, HEADER_SIZE
 class TelemetryServer:
     """Servidor TelemetryStream (TCP) para Nave-Mãe - BINÁRIO"""
     
-    def __init__(self, host='0.0.0.0', port=5001):
+    def __init__(self, host='0.0.0.0', port=6000):
         """
         Inicializar servidor TS
         
         Args:
             host: Endereço para bind (0.0.0.0 = todas as interfaces)
-            port: Porta TCP (padrão 5001)
+            port: Porta TCP (padrão 6000)
         """
         self.host = host
         self.port = port
@@ -60,13 +60,13 @@ class TelemetryServer:
             self.running = True
             self.stats["start_time"] = time.time()
             
-            print("=" * 70)
-            print("📡 TELEMETRYSTREAM SERVER ATIVO (TCP - BINÁRIO)")
-            print("=" * 70)
+            print("="*70)
+            print("📡 TELEMETRYSTREAM SERVER ATIVO (TCP BINÁRIO)")
+            print("="*70)
             print(f"Bind: {self.host}:{self.port} (TCP)")
-            print(f"Protocolo: BINÁRIO com CRC32")
+            print(f"Encoding: Binário + CRC32")
             print(f"Aguardando conexões de rovers...")
-            print("=" * 70)
+            print("="*70)
             print()
             
             # Loop principal - aceitar conexões

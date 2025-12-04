@@ -58,7 +58,7 @@ Os scripts usam `sys.path.insert` para encontrar o módulo `common` e só funcio
 cd /home/francisco0504/uni/5semestre/CC/Trabalho
 python3 nave-mae/start_all_servers.py
 ```
-Isto inicia: ML Server (UDP:5000) + TS Server (TCP:5001) + API Server (HTTP:8080)
+Isto inicia: ML Server (UDP:5000) + TS Server (TCP:6000) + API Server (HTTP:8080)
 
 **Terminal 2 - Executar Testes:**
 ```bash
@@ -86,7 +86,7 @@ python3 nave-mae/start_all_servers.py
 **Terminal 2 - Cliente (1 Rover):**
 ```bash
 cd /home/francisco0504/uni/5semestre/CC/Trabalho
-python3 rover/ml_Client_binary.py R-001 127.0.0.1 5000 5001
+python3 rover/ml_Client_binary.py R-001 127.0.0.1 5000 6000
 ```
 Sintaxe: `<rover_id> <nave_ip> <ml_port_udp> <ts_port_tcp>`
 
@@ -101,7 +101,7 @@ Sintaxe: `<rover_id> <nave_ip> <ml_port_udp> <ts_port_tcp>`
 ⚠️ **NÃO FAÇAS:**
 ```bash
 cd rover  # ❌ ERRADO - vai dar erro "ModuleNotFoundError: No module named 'common'"
-python3 ml_Client_binary.py R-001 127.0.0.1 5000 5001
+python3 ml_Client_binary.py R-001 127.0.0.1 5000 6000
 ```
 
 ---
@@ -190,7 +190,7 @@ python3 tests/test_reliability_mechanisms.py
 **Para o CORE:**
 ```bash
 # Rover conecta ao IP eth0 da Nave-Mãe (10.0.10.20)
-python3 rover/ml_Client_binary.py R-001 10.0.10.20 5000 5001
+python3 rover/ml_Client_binary.py R-001 10.0.10.20 5000 6000
 
 # Ground Control conecta ao IP eth2 da Nave-Mãe (10.0.5.21)
 cd ground-control

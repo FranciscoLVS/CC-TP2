@@ -78,20 +78,20 @@ python3 ml_Client_binary.py <ROVER_ID> <ML_HOST> <ML_PORT> <TS_PORT>
 **Exemplos:**
 ```bash
 # Rover R-001 (local)
-python3 ml_Client_binary.py R-001 127.0.0.1 5000 5001
+python3 ml_Client_binary.py R-001 127.0.0.1 5000 6000
 
 # Rover R-002 (local)
-python3 ml_Client_binary.py R-002 127.0.0.1 5000 5001
+python3 ml_Client_binary.py R-002 127.0.0.1 5000 6000
 
 # Rover remoto
-python3 ml_Client_binary.py R-REMOTE-01 192.168.1.100 5000 5001
+python3 ml_Client_binary.py R-REMOTE-01 192.168.1.100 5000 6000
 ```
 
 **Parâmetros:**
 - `ROVER_ID`: Identificador único do rover (ex: R-001)
 - `ML_HOST`: IP do MissionLink Server
 - `ML_PORT`: Porta do MissionLink (padrão: 5000)
-- `TS_PORT`: Porta do TelemetryStream (padrão: 5001)
+- `TS_PORT`: Porta do TelemetryStream (padrão: 6000)
 
 ---
 
