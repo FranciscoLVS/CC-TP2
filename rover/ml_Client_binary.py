@@ -1,4 +1,4 @@
-"""
+""".
 MissionLink Client - Cliente UDP para Rover (PROTOCOLO BINÁRIO)
 Trabalho Prático 2 - Comunicações por Computador
 Fase 3 - MissionLink (UDP) com encoding binário
@@ -8,6 +8,10 @@ Este cliente implementa:
 - Comportamento IDLE-only (só pede missão quando IDLE)
 - REQUEST_MISSION, MISSION_UPDATE, MISSION_COMPLETE
 - Integração com RoverSimulator
+- Integração OPCIONAL com TelemetryStream (TCP) - DESIGN INTENCIONAL
+  * Simplifica deployment (1 processo vs 2 por rover)
+  * Garante estado partilhado do RoverSimulator entre protocolos
+  * Gestão de lifecycle unificada
 """
 import socket
 import time
@@ -474,8 +478,11 @@ def main():
     """Entry point"""
     if len(sys.argv) < 3:
         print("Uso: python3 ml_Client_binary.py <rover_id> <mothership_ip> [ml_port] [ts_port]")
-        print("Exemplo (ML apenas): python3 ml_Client_binary.py R-001 127.0.0.1 5000")
-        print("Exemplo (ML + TS):   python3 ml_Client_binary.py R-001 127.0.0.1 5000 5001")
+        print("")
+        print("Exemplos:")
+        print("  Localhost (ML apenas):  python3 ml_Client_binary.py R-001 127.0.0.1 5000")
+        print("  Localhost (ML + TS):    python3 ml_Client_binary.py R-001 127.0.0.1 5000 5001")
+        print("  CORE (ML + TS):         python3 ml_Client_binary.py R-001 10.0.10.20 5000 5001")
         sys.exit(1)
     
     rover_id = sys.argv[1]

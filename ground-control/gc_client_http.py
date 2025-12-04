@@ -204,12 +204,15 @@ def main():
         description='Ground Control Client - HTTP REST',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
-Exemplos:
+Exemplos (Localhost):
   %(prog)s --status                    # Estado do sistema
   %(prog)s --rovers                    # Lista rovers ativos
   %(prog)s --telemetry R-001           # Telemetria do R-001
   %(prog)s --missions                  # Lista missões
-  %(prog)s --host 192.168.1.100        # API em outro host
+
+Exemplos (CORE):
+  %(prog)s --host 10.0.5.21 --status   # API na Nave-Mãe eth2
+  %(prog)s --host 10.0.5.21 --rovers   # Lista rovers via CORE
         """
     )
     

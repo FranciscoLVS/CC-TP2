@@ -295,5 +295,5 @@ if __name__ == "__main__":
             print("\n✅ Cliente encerrado\n")
     else:
         print("\n❌ Falha ao iniciar TelemetryStream")
-        print("   (Certifica-te que o servidor está ativo em 127.0.0.1:5001)\n")
+        print("   (Certifica-te que o servidor está ativo no IP/porta especificados)\n")
         sys.exit(1)

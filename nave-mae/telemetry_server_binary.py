@@ -63,7 +63,7 @@ class TelemetryServer:
             print("=" * 70)
             print("📡 TELEMETRYSTREAM SERVER ATIVO (TCP - BINÁRIO)")
             print("=" * 70)
-            print(f"IP: {self.host}, Porta: {self.port}")
+            print(f"Bind: {self.host}:{self.port} (TCP)")
             print(f"Protocolo: BINÁRIO com CRC32")
             print(f"Aguardando conexões de rovers...")
             print("=" * 70)

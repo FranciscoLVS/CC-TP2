@@ -306,7 +306,7 @@ class APIServer:
         print("\n" + "=" * 70)
         print("🌐 API OBSERVATION SERVER ATIVO (HTTP REST + JSON)")
         print("=" * 70)
-        print(f"Porta HTTP: {self.port}")
+        print(f"Bind: {self.host}:{self.port} (HTTP)")
         print(f"Endpoints disponíveis:")
         print(f"  GET /status              - Estado geral do sistema")
         print(f"  GET /rovers              - Lista de rovers ativos")

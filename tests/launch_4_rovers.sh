@@ -7,7 +7,8 @@
 # ============================================================================
 
 NAVE_HOST="127.0.0.1"
-NAVE_PORT="5000"
+ML_PORT="5000"
+TS_PORT="5001"
 
 echo "========================================================================"
 echo "🚀 TESTE MULTI-ROVER - LAUNCHER"
@@ -32,10 +33,10 @@ echo ""
 # Lançar R-001
 gnome-terminal --title="ROVER R-001" -- bash -c "
 echo '========================================';
-echo '🤖 ROVER R-001';
+echo '🤖 ROVER R-001 (ML+TS)';
 echo '========================================';
 echo '';
-python3 ml_Client_binary.py R-001 ${NAVE_HOST} ${NAVE_PORT};
+python3 ml_Client_binary.py R-001 ${NAVE_HOST} ${ML_PORT} ${TS_PORT};
 echo '';
 echo 'Rover R-001 terminado. Pressione ENTER para fechar.';
 read;
@@ -46,10 +47,10 @@ sleep 0.5
 # Lançar R-002
 gnome-terminal --title="ROVER R-002" -- bash -c "
 echo '========================================';
-echo '🤖 ROVER R-002';
+echo '🤖 ROVER R-002 (ML+TS)';
 echo '========================================';
 echo '';
-python3 ml_Client_binary.py R-002 ${NAVE_HOST} ${NAVE_PORT};
+python3 ml_Client_binary.py R-002 ${NAVE_HOST} ${ML_PORT} ${TS_PORT};
 echo '';
 echo 'Rover R-002 terminado. Pressione ENTER para fechar.';
 read;
@@ -60,10 +61,10 @@ sleep 0.5
 # Lançar R-003
 gnome-terminal --title="ROVER R-003" -- bash -c "
 echo '========================================';
-echo '🤖 ROVER R-003';
+echo '🤖 ROVER R-003 (ML+TS)';
 echo '========================================';
 echo '';
-python3 ml_Client_binary.py R-003 ${NAVE_HOST} ${NAVE_PORT};
+python3 ml_Client_binary.py R-003 ${NAVE_HOST} ${ML_PORT} ${TS_PORT};
 echo '';
 echo 'Rover R-003 terminado. Pressione ENTER para fechar.';
 read;
@@ -74,10 +75,10 @@ sleep 0.5
 # Lançar R-004
 gnome-terminal --title="ROVER R-004" -- bash -c "
 echo '========================================';
-echo '🤖 ROVER R-004';
+echo '🤖 ROVER R-004 (ML+TS)';
 echo '========================================';
 echo '';
-python3 ml_Client_binary.py R-004 ${NAVE_HOST} ${NAVE_PORT};
+python3 ml_Client_binary.py R-004 ${NAVE_HOST} ${ML_PORT} ${TS_PORT};
 echo '';
 echo 'Rover R-004 terminado. Pressione ENTER para fechar.';
 read;
