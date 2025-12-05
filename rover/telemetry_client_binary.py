@@ -139,34 +139,28 @@ class TelemetryClient:
     
     def run_loop(self):
         """Loop principal de envio de telemetria (executa em thread)"""
-        print(f"[{self.rover_sim.rover_id}] 🚀 TelemetryStream iniciado "
+        print(f"[{self.rover_sim.rover_id}] 🚀 TelemetryStream thread iniciada "
               f"(intervalo: {self.interval}s, protocolo: BINÁRIO)")
-        
+
         while self.running:
-            if self.connected:
-                # Enviar telemetria
-                success = self.send_telemetry()
-                
-                if not success:
-                    # Tentar reconectar após 5 segundos
-                    print(f"[{self.rover_sim.rover_id}] 🔄 Tentando reconectar "
-                          f"TelemetryStream em 5s...")
-                    time.sleep(5.0)
-                    
-                    # Fechar socket antigo
-                    try:
-                        if self.socket:
-                            self.socket.close()
-                    except:
-                        pass
-                    
-                    # Tentar reconectar
-                    self.connect()
-            else:
-                # Tentar conectar
+            if not self.connected:
+                # Tentar (re)conectar se não estivermos conectados
+                print(f"[{self.rover_sim.rover_id}] 🔄 Tentando conectar ao TelemetryStream...")
                 self.connect()
+                
                 if not self.connected:
-                    time.sleep(5.0)  # Aguardar antes de tentar novamente
+                    # Se a conexão falhar, esperar antes de tentar novamente
+                    time.sleep(5.0)
+                    continue  # Volta ao início do loop
+
+            # Se chegamos aqui, estamos (ou pensamos estar) conectados
+            success = self.send_telemetry()
+            
+            if not success:
+                # Se o envio falhou, a conexão provavelmente foi perdida.
+                # O estado `self.connected` já foi atualizado para False dentro de `send_telemetry`.
+                # O loop tratará da reconexão na próxima iteração.
+                print(f"[{self.rover_sim.rover_id}] 🔌 Conexão perdida. Tentando reconectar na próxima iteração.")
             
             # Aguardar intervalo antes do próximo envio
             time.sleep(self.interval)
@@ -176,17 +170,13 @@ class TelemetryClient:
         Iniciar cliente (em thread daemon)
         
         Returns:
-            bool: True se iniciou com sucesso
+            bool: True se a thread foi iniciada
         """
         if self.running:
             print(f"[{self.rover_sim.rover_id}] ⚠️ TelemetryStream já está ativo")
             return True
         
-        # Conectar ao servidor
-        if not self.connect():
-            return False
-        
-        # Iniciar thread de envio
+        # Apenas inicia a thread. A thread tratará da conexão.
         self.running = True
         self.thread = threading.Thread(target=self.run_loop, daemon=True)
         self.thread.start()

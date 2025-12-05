@@ -326,13 +326,12 @@ class MissionLinkClient:
                 self.last_update_time = time.time()  # Inicializar tempo do primeiro update
                 
                 print(f"\n[{self.rover_id}] 🚀 Missão iniciada: {mission['mission_id']}")
-                print(f"[{self.rover_id}] Tipo: {mission['type']}")
-                print(f"[{self.rover_id}] Duração: {mission['duration']}s")
+                print(f"[{self.rover_id}]    Tipo: {mission['type']}")
+                print(f"[{self.rover_id}]    Duração: {mission['duration']}s")
                 print(
-                    f"[{self.rover_id}] Alvo: "
+                    f"[{self.rover_id}]    Alvo: "
                     f"({mission['target']['x']:.1f}, {mission['target']['y']:.1f})"
                 )
-                print(f"[{self.rover_id}] ✅ Missão {mission['mission_id']} recebida!")
                 
                 return True
         
