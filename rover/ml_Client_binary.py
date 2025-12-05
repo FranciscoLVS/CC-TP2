@@ -235,6 +235,15 @@ class MissionLinkClient:
             if response['type'] == 'NACK':
                 reason = response.get('reason', 'UNKNOWN')
                 print(f"[{self.rover_id}] ❌ NACK recebido: {reason}")
+                
+                # Se o servidor diz que estamos ocupados, limpar estado local para sincronizar
+                if reason == 'ROVER_BUSY':
+                    print(f"[{self.rover_id}] ⚠️ Servidor pensa que ainda temos missão. Limpando estado local.")
+                    self.current_mission = None
+                    self.last_update_time = 0
+                    # Aguardar um pouco antes de tentar novamente
+                    time.sleep(2.0)
+                
                 return False
             
             if response['type'] == 'MISSION_ASSIGNMENT':
@@ -322,9 +331,12 @@ class MissionLinkClient:
                 # Iniciar missão
                 mission = response['mission']
                 self.current_mission = mission
-                self.simulator.start_mission(mission)
                 self.last_update_time = time.time()  # Inicializar tempo do primeiro update
                 
+                # Iniciar simulador (não imprime nada)
+                self.simulator.start_mission(mission)
+                
+                # Imprimir info da missão uma única vez
                 print(f"\n[{self.rover_id}] 🚀 Missão iniciada: {mission['mission_id']}")
                 print(f"[{self.rover_id}]    Tipo: {mission['type']}")
                 print(f"[{self.rover_id}]    Duração: {mission['duration']}s")

@@ -138,7 +138,7 @@ class RoverSimulator:
         
         # 6. Verificar se completou
         if self.mission_progress >= 100:
-            print(f"\n[{self.rover_id}] ✅ Missão {self.current_mission['mission_id']} COMPLETA!")
+            # Não imprimimos nada aqui - o cliente ML é responsável por essa mensagem
             return False  # Missão completa
         
         return True  # Missão continua
