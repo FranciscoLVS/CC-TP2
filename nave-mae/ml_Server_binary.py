@@ -322,12 +322,6 @@ class MissionLinkServer:
                 msg_type = message['type']
                 seq_num = message['seq_num']
                 
-                # DEBUG: Log tipo de mensagem RAW (antes de processar)
-                if msg_type in ["REQUEST_MISSION", "MISSION_UPDATE"]:
-                    rover_id = message.get('rover_id', 'UNKNOWN')
-                    msg_code = message.get('_msg_type_code', 0)
-                    print(f"[ML Server] 🔍 DEBUG | type={msg_type} (0x{msg_code:02X}) | seq={seq_num} | rover={rover_id}")
-                
                 # Log de receção
                 if msg_type == "REQUEST_MISSION":
                     rover_id = message['rover_id']

@@ -13,7 +13,92 @@ import sys
 import os
 import argparse
 from datetime import datetime
+from pathlib import Path
 
+
+# ========================
+# LOGGING SETUP
+# ========================
+
+LOG_DIR = "logs"
+
+def setup_logging():
+    """Redireciona stdout e stderr para um ficheiro de log e para a consola."""
+    # Criar diretoria de logs se não existir
+    log_path = Path(__file__).parent.joinpath(LOG_DIR)
+    os.makedirs(log_path, exist_ok=True)
+    
+    # Nome do ficheiro com timestamp
+    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    log_file = log_path.joinpath(f"ground-control_{timestamp}.log")
+    
+    # Manter uma referência ao stdout e stderr originais
+    original_stdout = sys.stdout
+    original_stderr = sys.stderr
+    
+    # Abrir o ficheiro de log em modo 'append'
+    log_f = open(log_file, 'a', encoding='utf-8')
+    
+    class Tee:
+        """Classe que duplica a saída para a consola e para o ficheiro."""
+        def __init__(self, console, file):
+            self.console = console
+            self.file = file
+        
+        def write(self, message):
+            self.console.write(message)
+            self.file.write(message)
+            self.flush()
+        
+        def flush(self):
+            self.console.flush()
+            self.file.flush()
+            
+        def fileno(self):
+            return self.console.fileno()
+
+    # Redirecionar stdout e stderr
+    sys.stdout = Tee(original_stdout, log_f)
+    sys.stderr = Tee(original_stderr, log_f)
+    
+    print(f"[LOGGING] A saída será guardada em: {log_file}")
+
+
+# ========================
+# LOGO
+# ========================
+
+def print_logo():
+    """Mostrar logo do Ground Control"""
+    logo = """
+\033[96m╔═══════════════════════════════════════════════════════════════════╗
+║                                                                   ║
+║   ██████╗ ██████╗  ██████╗ ██╗   ██╗███╗   ██╗██████╗            ║
+║  ██╔════╝ ██╔══██╗██╔═══██╗██║   ██║████╗  ██║██╔══██╗           ║
+║  ██║  ███╗██████╔╝██║   ██║██║   ██║██╔██╗ ██║██║  ██║           ║
+║  ██║   ██║██╔══██╗██║   ██║██║   ██║██║╚██╗██║██║  ██║           ║
+║  ╚██████╔╝██║  ██║╚██████╔╝╚██████╔╝██║ ╚████║██████╔╝           ║
+║   ╚═════╝ ╚═╝  ╚═╝ ╚═════╝  ╚═════╝ ╚═╝  ╚═══╝╚═════╝            ║
+║                                                                   ║
+║   ██████╗ ██████╗ ███╗   ██╗████████╗██████╗  ██████╗ ██╗        ║
+║  ██╔════╝██╔═══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔═══██╗██║        ║
+║  ██║     ██║   ██║██╔██╗ ██║   ██║   ██████╔╝██║   ██║██║        ║
+║  ██║     ██║   ██║██║╚██╗██║   ██║   ██╔══██╗██║   ██║██║        ║
+║  ╚██████╗╚██████╔╝██║ ╚████║   ██║   ██║  ██║╚██████╔╝███████╗   ║
+║   ╚═════╝ ╚═════╝ ╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝ ╚══════╝   ║
+║                                                                   ║
+║              \033[93m🛰️  Mars Rover Mission Control Center 🛰️\033[96m              ║
+║                   Comunicações por Computador                    ║
+║                         Trabalho Prático 2                       ║
+║                                                                   ║
+╚═══════════════════════════════════════════════════════════════════╝\033[0m
+"""
+    print(logo)
+
+
+# ========================
+# HELPER FUNCTIONS
+# ========================
 
 def format_timestamp(ts):
     """Formatar timestamp Unix para string legível"""
@@ -200,6 +285,12 @@ def cmd_missions(api_url):
 
 def main():
     """Interface de linha de comando"""
+    # Setup de logging
+    setup_logging()
+    
+    # Mostrar logo
+    print_logo()
+    
     parser = argparse.ArgumentParser(
         description='Ground Control Client - HTTP REST',
         formatter_class=argparse.RawDescriptionHelpFormatter,

@@ -292,7 +292,6 @@ class MissionLinkClient:
                     )
                     
                     print(f"[{self.rover_id}] 🏁 Enviando MISSION_COMPLETE (ABORTED)...")
-                    print(f"[{self.rover_id}] 🔍 DEBUG Hex: {complete_packet[:16].hex()}")
                     
                     # Retry loop para garantir entrega
                     rejection_confirmed = False
@@ -416,9 +415,6 @@ class MissionLinkClient:
         packet = encode_mission_complete(
             self.rover_id, mission_id, result, seq_num, get_timestamp()
         )
-        
-        # DEBUG: Hex dump do pacote gerado
-        print(f"[{self.rover_id}] 🔍 DEBUG Hex: {packet[:16].hex()}")
         
         for attempt in range(1, ML_MAX_RETRIES + 1):
             print(f"[{self.rover_id}] → Nave-Mãe | MISSION_COMPLETE | seq={seq_num}")
