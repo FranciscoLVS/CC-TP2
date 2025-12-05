@@ -299,7 +299,33 @@ class MissionManager:
         Returns:
             True se rover ocupado, False se IDLE
         """
-        return rover_id in self.active_missions
+        # Se não tem missão ativa, está IDLE
+        if rover_id not in self.active_missions:
+            return False
+        
+        # Verificar timeout: se a missão foi atribuída mas nunca recebemos
+        # qualquer update (ACK ou PROGRESS) há mais de 30 segundos,
+        # assumir que a atribuição falhou e liberar o rover
+        ASSIGNMENT_TIMEOUT = 30  # 30 segundos
+        
+        mission_data = self.active_missions[rover_id]
+        current_time = int(time.time())
+        time_since_last_update = current_time - mission_data["last_update"]
+        
+        if time_since_last_update > ASSIGNMENT_TIMEOUT:
+            mission_id = mission_data["mission"]["mission_id"]
+            print(f"[MissionManager] ⚠️ Timeout na atribuição de {mission_id} para {rover_id}")
+            print(f"[MissionManager]    Nenhum update há {time_since_last_update}s - a libertar rover")
+            
+            # Devolver missão à fila
+            self.mission_queue.insert(0, mission_data["mission"])
+            
+            # Remover de missões ativas
+            del self.active_missions[rover_id]
+            
+            return False  # Rover agora está IDLE
+        
+        return True
     
     def get_mission_status(self, rover_id):
         """

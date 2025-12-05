@@ -58,6 +58,7 @@ class MissionLinkServer:
         # Estado
         self.received_seq = defaultdict(list)  # {rover_id: [seq_nums]} para duplicados
         self.rover_addresses = {}  # {rover_id: (ip, port)}
+        self.addr_to_rover = {}  # {(ip, port): rover_id} - lookup reverso
         self.response_cache = {}  # {(rover_id, seq_num): packet} para retransmissões
         
         # Tracking de rovers (para API)
@@ -140,8 +141,9 @@ class MissionLinkServer:
         
         print(f"\n[ML Server] 📥 REQUEST_MISSION de {rover_id}")
         
-        # Guardar endereço do rover
+        # Guardar endereço do rover (bidirecional)
         self.rover_addresses[rover_id] = addr
+        self.addr_to_rover[addr] = rover_id
         
         # Atualizar tracking de rover
         self.rovers[rover_id] = {
@@ -283,7 +285,22 @@ class MissionLinkServer:
             addr: Endereço do rover
         """
         seq_num = message['seq_num']
-        print(f"[ML Server] ✓ ACK recebido: seq={seq_num}")
+        
+        # Identificar rover pelo endereço
+        rover_id = self.addr_to_rover.get(addr, None)
+        
+        if rover_id:
+            print(f"[ML Server] ✓ ACK recebido: seq={seq_num} from {rover_id}")
+            
+            # Se o ACK é para MISSION_ASSIGNMENT, atualizar last_update
+            # para prevenir timeout da missão atribuída
+            mission_data = self.mission_manager.get_mission_status(rover_id)
+            if mission_data:
+                # Rover confirmou receção da missão - atualizar timestamp
+                mission_data["last_update"] = int(time.time())
+                print(f"[ML Server] ✓ Missão confirmada por {rover_id} - last_update atualizado")
+        else:
+            print(f"[ML Server] ✓ ACK recebido: seq={seq_num} from {addr} (rover desconhecido)")
     
     def run(self):
         """Loop principal do servidor"""
