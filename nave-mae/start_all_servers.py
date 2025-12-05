@@ -63,6 +63,53 @@ AUTO_GENERATE_MISSIONS = True  # Gerar missões automaticamente
 
 
 # ========================
+# LOGGING SETUP
+# ========================
+
+LOG_DIR = "logs"
+LOG_FILE_SERVER = f"{LOG_DIR}/nave-mae.log"
+
+def setup_logging(log_file):
+    """Redireciona stdout e stderr para um ficheiro de log e para a consola."""
+    import os
+    
+    # Criar diretoria de logs se não existir
+    os.makedirs(LOG_DIR, exist_ok=True)
+    
+    # Manter uma referência ao stdout e stderr originais
+    original_stdout = sys.stdout
+    original_stderr = sys.stderr
+    
+    # Abrir o ficheiro de log em modo 'append'
+    log_f = open(log_file, 'a', encoding='utf-8')
+    
+    class Tee:
+        """Classe que duplica a saída para a consola e para o ficheiro."""
+        def __init__(self, console, file):
+            self.console = console
+            self.file = file
+        
+        def write(self, message):
+            self.console.write(message)
+            self.file.write(message)
+            self.flush()
+        
+        def flush(self):
+            self.console.flush()
+            self.file.flush()
+            
+        def fileno(self):
+            # Necessário para que signal.signal funcione corretamente
+            return self.console.fileno()
+
+    # Redirecionar stdout e stderr
+    sys.stdout = Tee(original_stdout, log_f)
+    sys.stderr = Tee(original_stderr, log_f)
+    
+    print(f"\n{Colors.BOLD}{Colors.YELLOW}[LOGGING] A saída será guardada em: {log_file}{Colors.RESET}")
+
+
+# ========================
 # FUNÇÕES AUXILIARES
 # ========================
 
@@ -145,8 +192,15 @@ def run_api_server(api_server):
 
 def main():
     """Entry point"""
-    # Banner
+    
+    # Configurar logging para ficheiro
+    setup_logging(LOG_FILE_SERVER)
+    
     print_banner()
+    
+    # =================================
+    # Inicializar Estado Partilhado
+    # =================================
     
     # Criar instâncias dos servidores
     print(f"{Colors.BOLD}🔧 Inicializando servidores...{Colors.RESET}\n")

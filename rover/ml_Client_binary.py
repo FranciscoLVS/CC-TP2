@@ -37,6 +37,57 @@ ML_MAX_RETRIES = 5
 BUFFER_SIZE = 2048  # bytes
 UPDATE_INTERVAL = 10  # segundos entre updates (padrão: 120 para produção, 10 para testes)
 
+# ========================
+# LOGGING SETUP
+# ========================
+
+LOG_DIR = "logs"
+
+def setup_logging(rover_id):
+    """Redireciona stdout e stderr para um ficheiro de log e para a consola."""
+    import os
+    
+    # Criar diretoria de logs se não existir
+    log_path = Path(__file__).parent.joinpath(LOG_DIR)
+    os.makedirs(log_path, exist_ok=True)
+    
+    log_file = log_path.joinpath(f"rover-{rover_id}.log")
+    
+    # Manter uma referência ao stdout e stderr originais
+    original_stdout = sys.stdout
+    original_stderr = sys.stderr
+    
+    # Abrir o ficheiro de log em modo 'append'
+    log_f = open(log_file, 'a', encoding='utf-8')
+    
+    class Tee:
+        """Classe que duplica a saída para a consola e para o ficheiro."""
+        def __init__(self, console, file):
+            self.console = console
+            self.file = file
+        
+        def write(self, message):
+            self.console.write(message)
+            self.file.write(message)
+            self.flush()
+        
+        def flush(self):
+            self.console.flush()
+            self.file.flush()
+            
+        def fileno(self):
+            return self.console.fileno()
+
+    # Redirecionar stdout e stderr
+    sys.stdout = Tee(original_stdout, log_f)
+    sys.stderr = Tee(original_stderr, log_f)
+    
+    print(f"\n[LOGGING] A saída será guardada em: {log_file}")
+
+
+# ========================
+# CLIENTE
+# ========================
 
 class MissionLinkClient:
     """Cliente MissionLink (UDP) para Rover"""
@@ -100,36 +151,55 @@ class MissionLinkClient:
         """
         self.socket.sendto(packet, (self.mothership_ip, self.mothership_port))
     
-    def _receive_with_timeout(self, timeout=ML_TIMEOUT):
+    def _receive_with_timeout(self, expected_seq_num=None, timeout=ML_TIMEOUT):
         """
-        Receber mensagem com timeout
-        
+        Receber mensagem com timeout, validando o número de sequência.
+
         Args:
-            timeout: Timeout em segundos
-        
+            expected_seq_num: Número de sequência esperado. Se None, não valida.
+            timeout: Timeout em segundos.
+
         Returns:
-            Dict ou None se timeout
+            Dict ou None se timeout.
         """
-        try:
-            self.socket.settimeout(timeout)
-            data, addr = self.socket.recvfrom(BUFFER_SIZE)
-            message = decode_message(data)
-            
-            msg_type = message.get('type')
-            seq_num = message.get('seq_num', 'N/A')
-            print(f"[{self.rover_id}] ← Nave-Mãe | {msg_type} | seq={seq_num}")
-            
-            return message
+        start_time = time.time()
+        while time.time() - start_time < timeout:
+            try:
+                # Calcular timeout restante para o socket não bloquear indefinidamente
+                remaining_timeout = timeout - (time.time() - start_time)
+                if remaining_timeout <= 0:
+                    break
+
+                self.socket.settimeout(remaining_timeout)
+                data, addr = self.socket.recvfrom(BUFFER_SIZE)
+                message = decode_message(data)
+
+                msg_type = message.get('type')
+                seq_num = message.get('seq_num', 'N/A')
+                print(f"[{self.rover_id}] ← Nave-Mãe | {msg_type} | seq={seq_num}")
+
+                # Validar o número de sequência se esperado
+                if expected_seq_num is not None and seq_num != expected_seq_num:
+                    print(
+                        f"[{self.rover_id}] ⚠️ seq_num incorreto! "
+                        f"Esperado={expected_seq_num}, Recebido={seq_num}. Ignorando."
+                    )
+                    continue  # Ignorar pacote e continuar à espera
+
+                return message
+
+            except socket.timeout:
+                # Este timeout é do socket.recvfrom, o loop principal tratará o timeout geral
+                continue
+            except ValueError as e:
+                print(f"[{self.rover_id}] ❌ Erro ao descodificar: {e}")
+                continue
+            except Exception as e:
+                print(f"[{self.rover_id}] ❌ Erro no receive: {e}")
+                continue
         
-        except socket.timeout:
-            print(f"[{self.rover_id}] ⏱️ Timeout ({timeout}s)")
-            return None
-        except ValueError as e:
-            print(f"[{self.rover_id}] ❌ Erro ao descodificar: {e}")
-            return None
-        except Exception as e:
-            print(f"[{self.rover_id}] ❌ Erro: {e}")
-            return None
+        print(f"[{self.rover_id}] ⏱️ Timeout ({timeout}s)")
+        return None
     
     def request_mission(self):
         """
@@ -152,7 +222,7 @@ class MissionLinkClient:
             self._send_packet(packet)
             
             # Aguardar MISSION_ASSIGNMENT ou NACK
-            response = self._receive_with_timeout()
+            response = self._receive_with_timeout(expected_seq_num=seq_num)
             
             if response is None:
                 if attempt < ML_MAX_RETRIES:
@@ -222,7 +292,9 @@ class MissionLinkClient:
                         self._send_packet(complete_packet)
                         
                         # Aguardar ACK
-                        response_ack = self._receive_with_timeout(timeout=2.0)
+                        response_ack = self._receive_with_timeout(
+                            expected_seq_num=seq_num, timeout=2.0
+                        )
                         
                         if response_ack and response_ack['type'] == 'ACK':
                             print(f"[{self.rover_id}] ✅ Rejeição confirmada pela Nave-Mãe")
@@ -292,7 +364,7 @@ class MissionLinkClient:
             self._send_packet(packet)
             
             # Aguardar ACK
-            response = self._receive_with_timeout()
+            response = self._receive_with_timeout(expected_seq_num=seq_num)
             
             if response is None:
                 if attempt < ML_MAX_RETRIES:
@@ -342,7 +414,7 @@ class MissionLinkClient:
             self._send_packet(packet)
             
             # Aguardar ACK
-            response = self._receive_with_timeout()
+            response = self._receive_with_timeout(expected_seq_num=seq_num)
             
             if response is None:
                 if attempt < ML_MAX_RETRIES:
@@ -506,6 +578,9 @@ def main():
     mothership_ip = sys.argv[2]
     ml_port = int(sys.argv[3]) if len(sys.argv) > 3 else ML_PORT_MOTHERSHIP
     ts_port = int(sys.argv[4]) if len(sys.argv) > 4 else None
+    
+    # Configurar logging
+    setup_logging(rover_id)
     
     # Criar e executar cliente
     client = MissionLinkClient(rover_id, mothership_ip, ml_port, ts_port)
