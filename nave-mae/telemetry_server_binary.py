@@ -154,21 +154,23 @@ class TelemetryServer:
                                 self.stats["total_messages"] += 1
                                 self.stats["rovers_connected"] = len(self.rover_connections)
                             
-                            # Log simplificado
+                            # Log completo com TODOS os parâmetros
                             status = telemetry.get("status", "?")
                             battery = telemetry.get("battery", 0)
                             pos = telemetry.get("position", {})
+                            velocity = telemetry.get("velocity", 0)
+                            temperature = telemetry.get("temperature", 0)
                             
                             # Se em missão, mostrar progresso
                             if "mission" in telemetry and telemetry["mission"]:
                                 mission = telemetry["mission"]
                                 print(f"[TELEMETRIA] {rover_id} | {status} | "
                                       f"{mission['mission_id']} ({mission['progress']:.0f}%) | "
-                                      f"Bat: {battery:.1f}% | "
+                                      f"Bat: {battery:.1f}% | Vel: {velocity:.2f} m/s | Temp: {temperature:.1f}°C | "
                                       f"Pos: ({pos.get('x', 0):.1f}, {pos.get('y', 0):.1f})")
                             else:
                                 print(f"[TELEMETRIA] {rover_id} | {status} | "
-                                      f"Bat: {battery:.1f}% | "
+                                      f"Bat: {battery:.1f}% | Vel: {velocity:.2f} m/s | Temp: {temperature:.1f}°C | "
                                       f"Pos: ({pos.get('x', 0):.1f}, {pos.get('y', 0):.1f})")
                         else:
                             print(f"[TelemetryServer] ⚠️ Tipo de mensagem inesperado: {message['type']}")

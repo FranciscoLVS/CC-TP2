@@ -250,7 +250,7 @@ class MissionLinkClient:
                 mission_type = mission['type']
                 mission_duration = mission['duration']
                 
-                # Calcular bateria necessária
+                # ✅ CORREÇÃO: Verificar bateria ANTES de aceitar missão
                 from rover_sim import RoverSimulator
                 battery_drain_rate = RoverSimulator.BATTERY_DRAIN.get(mission_type, 0.05)
                 battery_required = battery_drain_rate * mission_duration
@@ -266,29 +266,16 @@ class MissionLinkClient:
                     print(f"   └─ Atual: {current_battery:.1f}% | Necessária: {battery_needed:.1f}%")
                     print(f"   └─ Faltam: {deficit:.1f}% | Entrando em modo CHARGING")
                     
-                    # Enviar ACK
-                    ack_packet = encode_ack(response['seq_num'])
-                    self._send_packet(ack_packet)
+                    # NÃO enviar ACK - enviar NACK para recusar missão
+                    from common import encode_nack
+                    nack_packet = encode_nack(response['seq_num'], reason="INSUFFICIENT_BATTERY")
+                    self._send_packet(nack_packet)
                     
-                    # Enviar MISSION_COMPLETE ABORTED
-                    seq_num = self._next_seq_num()
-                    complete_packet = encode_mission_complete(
-                        self.rover_id, mission_id, "ABORTED", seq_num, get_timestamp()
-                    )
-                    
-                    rejection_confirmed = False
-                    for attempt in range(1, ML_MAX_RETRIES + 1):
-                        self._send_packet(complete_packet)
-                        response_ack = self._receive_with_timeout(expected_seq_num=seq_num, timeout=2.0)
-                        
-                        if response_ack and response_ack['type'] == 'ACK':
-                            rejection_confirmed = True
-                            break
-                    
+                    # Entrar em modo CHARGING
                     self.simulator.status = "CHARGING"
                     return False
                 
-                # Enviar ACK
+                # ✅ Bateria suficiente - Enviar ACK e aceitar missão
                 ack_packet = encode_ack(response['seq_num'])
                 self._send_packet(ack_packet)
                 

@@ -280,7 +280,7 @@ class MissionManager:
         
         self.completed_missions.append(completed)
         
-        # Remover de missões ativas
+        # Remover de missões ativas E resetar last_update para evitar dessincronização
         del self.active_missions[rover_id]
         
         # Calcular duração
