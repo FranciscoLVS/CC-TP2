@@ -89,7 +89,7 @@ class APIHandler(BaseHTTPRequestHandler):
             },
             'telemetry_stream': {
                 'active': True,
-                'port': 5001,
+                'port': 6000,
                 'rovers_connected': len(ts_server.rover_telemetry) if ts_server else 0,
                 'telemetry_count': ts_server.stats.get('total_messages', 0) if ts_server else 0
             },

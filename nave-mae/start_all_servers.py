@@ -5,7 +5,7 @@ Fase 5 - Sistema Completo
 
 Este script inicia:
 - MissionLink Server (UDP binário, porta 5000)
-- TelemetryStream Server (TCP binário, porta 5001)
+- TelemetryStream Server (TCP binário, porta 6000)
 - API Observation Server (HTTP REST/JSON, porta 8080)
 
 Todos os servidores rodam em threads separadas com logs coloridos.

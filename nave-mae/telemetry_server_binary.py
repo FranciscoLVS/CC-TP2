@@ -158,19 +158,18 @@ class TelemetryServer:
                             status = telemetry.get("status", "?")
                             battery = telemetry.get("battery", 0)
                             pos = telemetry.get("position", {})
-                            vel = telemetry.get("velocity", 0.0)
-                            temp = telemetry.get("temperature", 0.0)
-                            
-                            print(f"[TS] 📊 {rover_id} | {status} | "
-                                  f"Bat: {battery:.1f}% | "
-                                  f"Pos: ({pos.get('x', 0):.1f}, {pos.get('y', 0):.1f}) | "
-                                  f"Vel: {vel:.2f}m/s | Temp: {temp:.1f}°C")
                             
                             # Se em missão, mostrar progresso
-                            if "mission" in telemetry:
+                            if "mission" in telemetry and telemetry["mission"]:
                                 mission = telemetry["mission"]
-                                print(f"      └─ Missão {mission['mission_id']} "
-                                      f"({mission['type']}): {mission['progress']:.1f}%")
+                                print(f"[TELEMETRIA] {rover_id} | {status} | "
+                                      f"{mission['mission_id']} ({mission['progress']:.0f}%) | "
+                                      f"Bat: {battery:.1f}% | "
+                                      f"Pos: ({pos.get('x', 0):.1f}, {pos.get('y', 0):.1f})")
+                            else:
+                                print(f"[TELEMETRIA] {rover_id} | {status} | "
+                                      f"Bat: {battery:.1f}% | "
+                                      f"Pos: ({pos.get('x', 0):.1f}, {pos.get('y', 0):.1f})")
                         else:
                             print(f"[TelemetryServer] ⚠️ Tipo de mensagem inesperado: {message['type']}")
                     
@@ -253,30 +252,3 @@ class TelemetryServer:
                 pass
         
         print("[TelemetryServer] ✓ Servidor encerrado")
-
-
-# ========================
-# TESTE STANDALONE
-# ========================
-
-if __name__ == "__main__":
-    import sys
-    import os
-    
-    # Unbuffered output para logs em tempo real
-    sys.stdout = os.fdopen(sys.stdout.fileno(), 'w', buffering=1)
-    
-    print("\n🧪 Iniciando servidor de telemetria...")
-    print("   (Pressiona Ctrl+C para parar)\n")
-    
-    server = TelemetryServer(host="0.0.0.0", port=5001)
-    
-    try:
-        server.start()
-    except KeyboardInterrupt:
-        print("\n\n⚠️  Interrompido pelo utilizador")
-        server.stop()
-    except Exception as e:
-        print(f"\n❌ Erro: {e}")
-        server.stop()
-        sys.exit(1)

@@ -139,7 +139,7 @@ def cmd_status(api_url):
         print(f"  └─ Missões completas: {ml['missions_completed']}")
         print()
         
-        print("📡 TelemetryStream Server (TCP 5001):")
+        print("📡 TelemetryStream Server (TCP 6000):")
         ts = data['telemetry_stream']
         print(f"  └─ Rovers conectados: {ts['rovers_connected']}")
         print(f"  └─ Telemetrias registadas: {ts['telemetry_count']}")

@@ -208,17 +208,16 @@ class MissionLinkClient:
         Returns:
             bool: True se missão atribuída
         """
-        print(f"\n[{self.rover_id}] 📤 Pedindo nova missão (status={self.simulator.status})...")
+        print(f"\n┌{'─'*60}")
+        print(f"│ [ROVER {self.rover_id}] 🎯 Pedindo nova missão...")
+        print(f"│   └─ Status: {self.simulator.status} | Bateria: {self.simulator.battery:.1f}%")
+        print(f"└{'─'*60}\n")
         
         # Enviar REQUEST_MISSION
         seq_num = self._next_seq_num()
         packet = encode_request_mission(self.rover_id, seq_num, get_timestamp())
         
         for attempt in range(1, ML_MAX_RETRIES + 1):
-            print(
-                f"[{self.rover_id}] → Nave-Mãe | REQUEST_MISSION | "
-                f"seq={seq_num} | tentativa={attempt}"
-            )
             self._send_packet(packet)
             
             # Aguardar MISSION_ASSIGNMENT ou NACK
@@ -226,24 +225,23 @@ class MissionLinkClient:
             
             if response is None:
                 if attempt < ML_MAX_RETRIES:
-                    print(f"[{self.rover_id}] ⚠️ Sem resposta, retransmitindo...")
+                    print(f"[ROVER {self.rover_id}] ⚠️  Timeout, retransmitindo ({attempt}/{ML_MAX_RETRIES})...")
                     continue
                 else:
-                    print(f"[{self.rover_id}] ❌ Falha após {ML_MAX_RETRIES} tentativas")
+                    print(f"[ROVER {self.rover_id}] ❌ Falha após {ML_MAX_RETRIES} tentativas")
                     return False
             
             if response['type'] == 'NACK':
                 reason = response.get('reason', 'UNKNOWN')
-                print(f"[{self.rover_id}] ❌ NACK recebido: {reason}")
-                
-                # Se o servidor diz que estamos ocupados, limpar estado local para sincronizar
-                if reason == 'ROVER_BUSY':
-                    print(f"[{self.rover_id}] ⚠️ Servidor pensa que ainda temos missão. Limpando estado local.")
+                if reason == 'NO_MISSIONS':
+                    print(f"[ROVER {self.rover_id}] ⚠️  Sem missões disponíveis no momento")
+                elif reason == 'ROVER_BUSY':
+                    print(f"[ROVER {self.rover_id}] ⚠️  Servidor pensa que ainda temos missão ativa")
                     self.current_mission = None
                     self.last_update_time = 0
-                    # Aguardar um pouco antes de tentar novamente
                     time.sleep(2.0)
-                
+                else:
+                    print(f"[ROVER {self.rover_id}] ❌ NACK: {reason}")
                 return False
             
             if response['type'] == 'MISSION_ASSIGNMENT':
@@ -252,97 +250,58 @@ class MissionLinkClient:
                 mission_type = mission['type']
                 mission_duration = mission['duration']
                 
-                # Calcular bateria necessária para completar a missão
+                # Calcular bateria necessária
                 from rover_sim import RoverSimulator
-                battery_drain_rate = RoverSimulator.BATTERY_DRAIN.get(mission_type, 0.05)  # %/segundo
+                battery_drain_rate = RoverSimulator.BATTERY_DRAIN.get(mission_type, 0.05)
                 battery_required = battery_drain_rate * mission_duration
                 current_battery = self.simulator.battery
-                
-                # Adicionar margem de segurança de 5%
                 safety_margin = 5.0
                 battery_needed = battery_required + safety_margin
-                
-                print(f"\n[{self.rover_id}] 📊 Análise de Bateria:")
-                print(f"[{self.rover_id}]   Missão: {mission_id} ({mission_type}, {mission_duration}s)")
-                print(f"[{self.rover_id}]   Bateria atual: {current_battery:.1f}%")
-                print(
-                    f"[{self.rover_id}]   Bateria necessária: {battery_needed:.1f}% "
-                    f"(consumo: {battery_required:.1f}% + margem: {safety_margin:.1f}%)"
-                )
                 
                 # Verificar se tem bateria suficiente
                 if current_battery < battery_needed:
                     deficit = battery_needed - current_battery
                     
-                    print(f"[{self.rover_id}] ❌ BATERIA INSUFICIENTE! Faltam {deficit:.1f}%")
-                    print(
-                        f"[{self.rover_id}] ❌ Rejeitando missão {mission_id} - "
-                        f"entrando em modo CHARGING"
-                    )
+                    print(f"\n[ROVER {self.rover_id}] ❌ BATERIA INSUFICIENTE!")
+                    print(f"   └─ Atual: {current_battery:.1f}% | Necessária: {battery_needed:.1f}%")
+                    print(f"   └─ Faltam: {deficit:.1f}% | Entrando em modo CHARGING")
                     
-                    # Enviar ACK para não deixar servidor esperando
+                    # Enviar ACK
                     ack_packet = encode_ack(response['seq_num'])
                     self._send_packet(ack_packet)
-                    print(f"[{self.rover_id}] → Nave-Mãe | ACK | seq={response['seq_num']}")
                     
-                    # Enviar MISSION_COMPLETE ABORTED com retry loop
+                    # Enviar MISSION_COMPLETE ABORTED
                     seq_num = self._next_seq_num()
                     complete_packet = encode_mission_complete(
                         self.rover_id, mission_id, "ABORTED", seq_num, get_timestamp()
                     )
                     
-                    print(f"[{self.rover_id}] 🏁 Enviando MISSION_COMPLETE (ABORTED)...")
-                    
-                    # Retry loop para garantir entrega
                     rejection_confirmed = False
                     for attempt in range(1, ML_MAX_RETRIES + 1):
-                        print(f"[{self.rover_id}] → Nave-Mãe | MISSION_COMPLETE (ABORTED) | seq={seq_num}")
                         self._send_packet(complete_packet)
-                        
-                        # Aguardar ACK
-                        response_ack = self._receive_with_timeout(
-                            expected_seq_num=seq_num, timeout=2.0
-                        )
+                        response_ack = self._receive_with_timeout(expected_seq_num=seq_num, timeout=2.0)
                         
                         if response_ack and response_ack['type'] == 'ACK':
-                            print(f"[{self.rover_id}] ✅ Rejeição confirmada pela Nave-Mãe")
                             rejection_confirmed = True
                             break
-                        
-                        if attempt < ML_MAX_RETRIES:
-                            print(f"[{self.rover_id}] ⚠️ Sem ACK para ABORT, retransmitindo...")
                     
-                    if not rejection_confirmed:
-                        print(f"[{self.rover_id}] ❌ Falha ao confirmar ABORT após {ML_MAX_RETRIES} tentativas")
-                        # Mesmo sem confirmação, temos que abortar localmente
-                    
-                    # Mudar para modo CHARGING
                     self.simulator.status = "CHARGING"
                     return False
-                
-                print(f"[{self.rover_id}] ✅ Bateria suficiente! Aceitando missão...")
                 
                 # Enviar ACK
                 ack_packet = encode_ack(response['seq_num'])
                 self._send_packet(ack_packet)
-                print(f"[{self.rover_id}] → Nave-Mãe | ACK | seq={response['seq_num']}")
                 
                 # Iniciar missão
-                mission = response['mission']
                 self.current_mission = mission
-                self.last_update_time = time.time()  # Inicializar tempo do primeiro update
-                
-                # Iniciar simulador (não imprime nada)
+                self.last_update_time = time.time()
                 self.simulator.start_mission(mission)
                 
-                # Imprimir info da missão uma única vez
-                print(f"\n[{self.rover_id}] 🚀 Missão iniciada: {mission['mission_id']}")
-                print(f"[{self.rover_id}]    Tipo: {mission['type']}")
-                print(f"[{self.rover_id}]    Duração: {mission['duration']}s")
-                print(
-                    f"[{self.rover_id}]    Alvo: "
-                    f"({mission['target']['x']:.1f}, {mission['target']['y']:.1f})"
-                )
+                print(f"\n[ROVER {self.rover_id}] ✅ Missão aceite")
+                print(f"   └─ ID: {mission['mission_id']}")
+                print(f"   └─ Tipo: {mission['type']}")
+                print(f"   └─ Duração: {mission['duration']}s")
+                print(f"   └─ Bateria: {current_battery:.1f}% → ~{(current_battery-battery_required):.1f}%")
                 
                 return True
         
@@ -361,8 +320,6 @@ class MissionLinkClient:
         mission_id = self.current_mission['mission_id']
         progress = int(self.simulator.mission_progress)
         
-        print(f"\n[{self.rover_id}] 📊 Update periódico: {progress}%")
-        
         # Enviar MISSION_UPDATE
         seq_num = self._next_seq_num()
         packet = encode_mission_update(
@@ -370,7 +327,6 @@ class MissionLinkClient:
         )
         
         for attempt in range(1, ML_MAX_RETRIES + 1):
-            print(f"[{self.rover_id}] → Nave-Mãe | MISSION_UPDATE | seq={seq_num}")
             self._send_packet(packet)
             
             # Aguardar ACK
@@ -378,17 +334,15 @@ class MissionLinkClient:
             
             if response is None:
                 if attempt < ML_MAX_RETRIES:
-                    print(f"[{self.rover_id}] ⚠️ Sem ACK, retransmitindo...")
                     continue
                 else:
-                    print(f"[{self.rover_id}] ❌ Falha após {ML_MAX_RETRIES} tentativas")
                     return False
             
             if response['type'] == 'ACK':
+                print(f"[ROVER {self.rover_id}] 📊 Progresso: {mission_id} → {progress}%")
                 return True
             elif response['type'] == 'NACK':
                 reason = response.get('reason', 'UNKNOWN')
-                print(f"[{self.rover_id}] ❌ NACK recebido: {reason}")
                 return False
         
         return False
@@ -407,8 +361,7 @@ class MissionLinkClient:
             return False
         
         mission_id = self.current_mission['mission_id']
-        
-        print(f"\n[{self.rover_id}] 🏁 Enviando MISSION_COMPLETE...")
+        mission_type = self.current_mission['type']
         
         # Enviar MISSION_COMPLETE
         seq_num = self._next_seq_num()
@@ -417,7 +370,6 @@ class MissionLinkClient:
         )
         
         for attempt in range(1, ML_MAX_RETRIES + 1):
-            print(f"[{self.rover_id}] → Nave-Mãe | MISSION_COMPLETE | seq={seq_num}")
             self._send_packet(packet)
             
             # Aguardar ACK
@@ -425,24 +377,24 @@ class MissionLinkClient:
             
             if response is None:
                 if attempt < ML_MAX_RETRIES:
-                    print(f"[{self.rover_id}] ⚠️ Sem ACK, retransmitindo...")
                     continue
                 else:
-                    print(f"[{self.rover_id}] ❌ Falha após {ML_MAX_RETRIES} tentativas")
                     return False
             
             if response['type'] == 'ACK':
-                print(f"[{self.rover_id}] ✅ COMPLETE confirmado pela Nave-Mãe")
-                print(f"[{self.rover_id}] Status: {self.simulator.status} - pode pedir nova missão")
+                status_icon = "✅" if result == "SUCCESS" else "⚠️" if result == "ABORTED" else "❌"
+                print(f"\n┌{'─'*60}")
+                print(f"│ [ROVER {self.rover_id}] {status_icon} Missão {mission_id} COMPLETA")
+                print(f"│   └─ Tipo: {mission_type}")
+                print(f"│   └─ Resultado: {result}")
+                print(f"│   └─ Bateria restante: {self.simulator.battery:.1f}%")
+                print(f"└{'─'*60}\n")
                 self.current_mission = None
                 self.last_update_time = 0
                 return True
             elif response['type'] == 'NACK':
                 reason = response.get('reason', 'UNKNOWN')
-                print(f"[{self.rover_id}] ❌ NACK recebido: {reason}")
-                # Se servidor não reconhece missão, limpar estado local
                 if reason == 'UNKNOWN_MISSION':
-                    print(f"[{self.rover_id}] ⚠️ Servidor não reconhece missão, limpando estado local")
                     self.current_mission = None
                     self.last_update_time = 0
                 return False
@@ -577,7 +529,7 @@ def main():
         print("")
         print("Exemplos:")
         print("  Localhost (ML apenas):  python3 ml_Client_binary.py R-001 127.0.0.1 5000")
-        print("  Localhost (ML + TS):    python3 ml_Client_binary.py R-001 127.0.0.1 5000 5001")
+        print("  Localhost (ML + TS):    python3 ml_Client_binary.py R-001 127.0.0.1 5000 6000")
         print("  CORE (ML + TS):         python3 ml_Client_binary.py R-001 10.0.10.20 5000 6000")
         sys.exit(1)
     

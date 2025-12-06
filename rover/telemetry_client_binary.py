@@ -25,14 +25,14 @@ from common import encode_telemetry
 class TelemetryClient:
     """Cliente TelemetryStream (TCP) para Rover - BINÁRIO"""
     
-    def __init__(self, rover_sim, nave_host, nave_port=5001, interval=2.0):
+    def __init__(self, rover_sim, nave_host, nave_port=6000, interval=2.0):
         """
         Inicializar cliente TS
         
         Args:
             rover_sim: Instância de RoverSimulator
             nave_host: IP/hostname da Nave-Mãe
-            nave_port: Porta TCP do servidor TS (padrão 5001)
+            nave_port: Porta TCP do servidor TS (padrão 6000)
             interval: Intervalo entre envios em segundos (padrão 2.0)
         """
         self.rover_sim = rover_sim
@@ -212,78 +212,3 @@ class TelemetryClient:
         stats["running"] = self.running
         return stats
 
-
-# ========================
-# TESTE STANDALONE
-# ========================
-
-if __name__ == "__main__":
-    import sys
-    import os
-    
-    # Adicionar path do rover_sim
-    sys.path.insert(0, os.path.dirname(__file__))
-    
-    from rover_sim import RoverSimulator
-    
-    print("\n🧪 Teste do Cliente TelemetryStream (BINÁRIO)\n")
-    
-    # Criar rover simulado
-    rover = RoverSimulator("R-TEST", initial_battery=100.0, initial_position=(10.0, 20.0))
-    
-    # Criar cliente TS
-    ts_client = TelemetryClient(
-        rover_sim=rover,
-        nave_host="127.0.0.1",
-        nave_port=5001,
-        interval=2.0
-    )
-    
-    # Iniciar cliente
-    if ts_client.start():
-        print("\n✅ TelemetryStream ativo! Enviando telemetria a cada 2s...")
-        print("   (Protocolo BINÁRIO com CRC32)")
-        print("   (Pressiona Ctrl+C para parar)\n")
-        
-        try:
-            # Simular mudanças de estado durante 10 segundos
-            for i in range(5):
-                time.sleep(2)
-                
-                if i == 1:
-                    # Simular mudança de estado
-                    print("\n4️⃣  Simulando mudança: bateria=85%, status=IN_MISSION")
-                    rover.battery = 85.0
-                    rover.status = "IN_MISSION"
-                    rover.current_mission = {
-                        "mission_id": "M-TEST-001",
-                        "type": "PATROL_AREA",
-                        "area": (0, 0, 500, 500)
-                    }
-                    rover.mission_progress = 35.0
-                
-                if i == 3:
-                    # Simular progresso e movimento
-                    print("\n5️⃣  Simulando progresso: bateria=70%, posição=(15, 25)")
-                    rover.battery = 70.0
-                    rover.position = [15.0, 25.0]
-                    rover.mission_progress = 65.0
-            
-            time.sleep(2)  # Aguardar última telemetria
-            
-            # Mostrar estatísticas
-            stats = ts_client.get_stats()
-            print(f"\n6️⃣  Estatísticas finais:")
-            print(f"   - Mensagens enviadas: {stats['messages_sent']}")
-            print(f"   - Erros: {stats['errors']}")
-            print(f"   - Conectado: {stats['connected']}")
-            
-        except KeyboardInterrupt:
-            print("\n\n⚠️  Interrompido pelo utilizador")
-        finally:
-            ts_client.stop()
-            print("\n✅ Cliente encerrado\n")
-    else:
-        print("\n❌ Falha ao iniciar TelemetryStream")
-        print("   (Certifica-te que o servidor está ativo no IP/porta especificados)\n")
-        sys.exit(1)
