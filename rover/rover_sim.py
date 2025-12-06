@@ -11,6 +11,7 @@ Este simulador implementa:
 - Cálculo de progresso (0% → 100%)
 """
 import time
+import random
 
 
 class RoverSimulator:
@@ -120,7 +121,11 @@ class RoverSimulator:
         self.battery -= drain * delta_time
         
         # 3. Aumentar temperatura durante atividade (máx 50°C)
-        self.temperature = min(50.0, self.temperature + 0.5 * delta_time)
+        # Temperatura dinâmica: aquecimento varia com intensidade da missão e condições
+        base_heating = 0.5 * delta_time
+        heating_variation = random.uniform(-0.2, 0.3)  # Variação por condições ambientais
+        temperature_increase = base_heating + heating_variation
+        self.temperature = min(50.0, self.temperature + temperature_increase)
         
         # 4. Verificar bateria crítica (proteção redundante - não deve acontecer)
         if self.battery <= 0:
@@ -166,7 +171,10 @@ class RoverSimulator:
         
         # Mover na direção do alvo
         move_distance = self.movement_speed * delta_time
-        self.current_velocity = self.movement_speed  # Atualizar velocidade atual
+        
+        # Velocidade dinâmica: varia ±15% da velocidade base (terreno irregular)
+        velocity_variation = random.uniform(-0.15, 0.15)
+        self.current_velocity = self.movement_speed * (1 + velocity_variation)
         
         if move_distance >= distance:
             # Chegou ao destino
@@ -228,7 +236,11 @@ class RoverSimulator:
         self.battery += self.charging_rate * delta_time
         
         # Arrefecer temperatura durante carregamento (mín 20°C)
-        self.temperature = max(20.0, self.temperature - 0.3 * delta_time)
+        # Arrefecimento dinâmico: varia ligeiramente com ventilação/condições
+        base_cooling = 0.3 * delta_time
+        cooling_variation = random.uniform(-0.05, 0.05)
+        temperature_decrease = base_cooling + cooling_variation
+        self.temperature = max(20.0, self.temperature - temperature_decrease)
         
         if self.battery >= 100.0:
             self.battery = 100.0
@@ -278,7 +290,11 @@ class RoverSimulator:
         """
         if self.status == "IDLE":
             # Arrefecer temperatura gradualmente até 20°C
-            self.temperature = max(20.0, self.temperature - 0.2 * delta_time)
+            # Arrefecimento dinâmico: varia com condições ambientais
+            base_cooling = 0.2 * delta_time
+            cooling_variation = random.uniform(-0.05, 0.05)
+            temperature_decrease = base_cooling + cooling_variation
+            self.temperature = max(20.0, self.temperature - temperature_decrease)
     
     def print_status(self):
         """Imprimir status atual do rover"""

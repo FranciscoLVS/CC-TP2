@@ -397,7 +397,8 @@ class MissionLinkServer:
                     self.handle_ack(message, addr)
                 
                 elif msg_type == "NACK":
-                    rover_id = message.get('rover_id')
+                    # NACK não contém rover_id no payload - obter através do endereço
+                    rover_id = self.addr_to_rover.get(addr)
                     reason = message.get('reason', 'UNKNOWN')
                     print(f"[ML Server] ← {addr[0]}:{addr[1]} | {msg_type} | seq={seq_num}")
                     print(f"[ML Server] ⚠️ NACK recebido de {rover_id}: reason={reason}")
