@@ -396,6 +396,21 @@ class MissionLinkServer:
                     print(f"[ML Server] ← {addr[0]}:{addr[1]} | {msg_type} | seq={seq_num}")
                     self.handle_ack(message, addr)
                 
+                elif msg_type == "NACK":
+                    rover_id = message.get('rover_id')
+                    reason = message.get('reason', 'UNKNOWN')
+                    print(f"[ML Server] ← {addr[0]}:{addr[1]} | {msg_type} | seq={seq_num}")
+                    print(f"[ML Server] ⚠️ NACK recebido de {rover_id}: reason={reason}")
+                    
+                    # Se NACK for por bateria insuficiente, libertar rover imediatamente
+                    if reason == "INSUFFICIENT_BATTERY" and rover_id:
+                        if rover_id in self.mission_manager.active_missions:
+                            # Libertar rover da missão ativa
+                            del self.mission_manager.active_missions[rover_id]
+                            print(f"[ML Server] 🔋 {rover_id} recusou missão por bateria - libertado imediatamente")
+                        else:
+                            print(f"[ML Server] ℹ️ {rover_id} enviou NACK mas não tinha missão ativa")
+                
                 else:
                     print(f"[ML Server] ⚠️ Tipo de mensagem desconhecido: {msg_type}")
             
