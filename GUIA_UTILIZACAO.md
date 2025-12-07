@@ -53,10 +53,10 @@ python3 ml_Client_binary.py R-001 127.0.0.1 5000 6000
 
 ```bash
 cd ground-control
-python3 gc_client_http.py --status     # Estado geral
-python3 gc_client_http.py --rovers     # Lista rovers
-python3 gc_client_http.py --telemetry R-001  # Telemetria
-python3 gc_client_http.py --missions   # Missões
+python3 gc_client_http.py --host 127.0.0.1 --status     # Estado geral
+python3 gc_client_http.py --host 127.0.0.1 --rovers     # Lista rovers
+python3 gc_client_http.py --host 127.0.0.1 --telemetry R-001  # Telemetria
+python3 gc_client_http.py --host 127.0.0.1 --missions   # Missões
 ```
 
 ### Modo CORE (Topologia de Rede)
@@ -74,6 +74,16 @@ core-gui
 ```bash
 cd core-config
 bash deploy_to_core.sh
+```
+
+**3. Executar comandos no nó:**
+
+**IMPORTANTE:** Após o deploy, todos os comandos devem ser executados dentro da pasta `/root/CC-TP2` dos nós CORE para que os imports dos módulos funcionem corretamente.
+
+```bash
+# Exemplo no nó Ground-Control:
+cd /root/CC-TP2
+python3 gc_client_http.py --host 10.0.5.21 --status
 ```
 
 ---
@@ -160,12 +170,15 @@ sudo ufw allow 8080/tcp
 ### Ground Control "Connection refused"
 
 ```bash
-# Verificar API
+# Verificar API (modo local)
 curl http://127.0.0.1:8080/status
 
-# No CORE, usar IP da nave-mãe
-export API_HOST="10.0.5.21"
-python3 gc_client_http.py --status
+# No CORE, usar IP da nave-mãe (10.0.5.21)
+# IMPORTANTE: Executar dentro de /root/CC-TP2 no nó Ground-Control
+cd /root/CC-TP2
+python3 gc_client_http.py --host 10.0.5.21 --status
+python3 gc_client_http.py --host 10.0.5.21 --rovers
+python3 gc_client_http.py --host 10.0.5.21 --missions
 ```
 
 ### CORE não inicia nós
