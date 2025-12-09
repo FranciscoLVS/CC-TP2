@@ -76,13 +76,23 @@ class APIHandler(BaseHTTPRequestHandler):
         ml_server = self.server.ml_server
         ts_server = self.server.ts_server
         
+        # Contar apenas rovers ativos (últimos 30s)
+        active_rovers = 0
+        if ml_server:
+            ROVER_TIMEOUT = 30  # segundos
+            current_time = time.time()
+            for rover_id, rover_data in ml_server.rovers.items():
+                last_seen = rover_data.get('last_seen', 0)
+                if current_time - last_seen <= ROVER_TIMEOUT:
+                    active_rovers += 1
+        
         data = {
             'timestamp': time.time(),
             'uptime': time.time() - self.server.start_time,
             'mission_link': {
                 'active': True,
                 'port': 5000,
-                'rovers_connected': len(ml_server.rovers) if ml_server else 0,
+                'rovers_connected': active_rovers,
                 'missions_queue': len(ml_server.mission_manager.mission_queue) if ml_server else 0,
                 'missions_active': len(ml_server.mission_manager.active_missions) if ml_server else 0,
                 'missions_completed': len(ml_server.mission_manager.completed_missions) if ml_server else 0

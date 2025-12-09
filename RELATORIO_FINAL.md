@@ -6250,6 +6250,21 @@ Após 3 horas de testes intensivos no CORE:
 
 **Solução:** Adicionámos `sleep 5` nos scripts de init dos rovers.
 
+⚠️ **Desafio 4: Múltiplos Timeouts Consecutivos**
+
+**Problema:** Durante testes com 4 rovers simultâneos, observámos 3-4 timeouts consecutivos (cada de 3s) antes de obter resposta, mesmo com taxas de perda de pacotes de 5-35%.
+
+**Análise:**
+- **Probabilidade de 4 perdas consecutivas:** Com 35% de perda numa direção: `0.35^4 = 1.5%` (raro mas possível)
+- **Causa mais provável:** Gargalos no servidor devido a:
+  1. **Cache sem limpeza:** `response_cache` cresce indefinidamente (~1400 entradas após horas de operação)
+  2. **Contenção de locks:** `MissionManager` serializa acesso quando múltiplos rovers pedem missões simultaneamente
+  3. **Processing time > 3s:** Com 4 rovers concorrentes, operações de atribuição de missão podem demorar >3s, causando timeout no cliente
+
+**Impacto:** Os timeouts múltiplos não indicam necessariamente perdas de pacotes - podem ser sintoma de latência de processamento no servidor sob carga.
+
+**Solução Futura:** Implementar limpeza periódica da cache (remover entradas >30s) e otimizar locks do `MissionManager` para reduzir contenção.
+
 #### 7.8.3 Melhorias Futuras
 
 **Curto Prazo:**
