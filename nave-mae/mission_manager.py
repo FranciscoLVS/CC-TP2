@@ -80,7 +80,7 @@ class MissionManager:
             mission = self.create_mission()
             self.mission_queue.append(mission)
         
-        print(f"[MissionManager] ✓ {len(self.mission_queue)} missões na fila")
+        print(f"[MissionManager] {len(self.mission_queue)} missões na fila")
     
     def create_mission(self, mission_type=None):
         """
@@ -131,7 +131,7 @@ class MissionManager:
             "update_interval": config["update_interval"]
         }
         
-        print(f"[MissionManager] ✓ Criada: {mission_id} ({mission_type})")
+        print(f"[MissionManager] Criada: {mission_id} ({mission_type})")
         return mission
     
     def _generate_task_params(self, mission_type):
@@ -178,7 +178,7 @@ class MissionManager:
             Missão ou None se fila vazia
         """
         if not self.mission_queue:
-            print("[MissionManager] ⚠️ Fila vazia!")
+            print("[MissionManager] Fila vazia!")
             
             # Gerar nova missão se auto_generate ativado
             if self.auto_generate:
@@ -208,7 +208,7 @@ class MissionManager:
             mission: Dados da missão
         """
         if rover_id in self.active_missions:
-            print(f"[MissionManager] ⚠️ {rover_id} já tem missão ativa!")
+            print(f"[MissionManager] {rover_id} já tem missão ativa")
             return False
         
         self.active_missions[rover_id] = {
@@ -218,7 +218,7 @@ class MissionManager:
             "last_update": int(time.time())
         }
         
-        print(f"[MissionManager] ✓ {mission['mission_id']} → {rover_id}")
+        print(f"[MissionManager] {mission['mission_id']} -> {rover_id}")
         return True
     
     def update_progress(self, rover_id, mission_id, progress):
@@ -231,14 +231,14 @@ class MissionManager:
             progress: Progresso em % (0-100)
         """
         if rover_id not in self.active_missions:
-            print(f"[MissionManager] ⚠️ {rover_id} não tem missão ativa!")
+            print(f"[MissionManager] {rover_id} não tem missão ativa")
             return False
         
         mission_data = self.active_missions[rover_id]
         
         # Verificar se é a missão correta
         if mission_data["mission"]["mission_id"] != mission_id:
-            print(f"[MissionManager] ⚠️ Mission ID mismatch: esperado {mission_data['mission']['mission_id']}, recebido {mission_id}")
+            print(f"[MissionManager] Mission ID mismatch: esperado {mission_data['mission']['mission_id']}, recebido {mission_id}")
             return False
         
         # Atualizar progresso
@@ -258,14 +258,14 @@ class MissionManager:
             result: Resultado (SUCCESS, FAILED, ABORTED)
         """
         if rover_id not in self.active_missions:
-            print(f"[MissionManager] ⚠️ {rover_id} não tem missão ativa!")
+            print(f"[MissionManager] {rover_id} não tem missão ativa")
             return False
         
         mission_data = self.active_missions[rover_id]
         
         # Verificar mission ID
         if mission_data["mission"]["mission_id"] != mission_id:
-            print(f"[MissionManager] ⚠️ Mission ID mismatch!")
+            print(f"[MissionManager] Mission ID mismatch")
             return False
         
         # Mover para histórico
@@ -286,7 +286,7 @@ class MissionManager:
         # Calcular duração
         duration = completed["end_time"] - completed["start_time"]
         
-        print(f"[MissionManager] ✓ {mission_id} completa: {result} ({duration}s) - {rover_id} agora IDLE")
+        print(f"[MissionManager] {mission_id} completa: {result} ({duration}s) - {rover_id} agora IDLE")
         return True
     
     def is_rover_busy(self, rover_id):
@@ -314,8 +314,8 @@ class MissionManager:
         
         if time_since_last_update > ASSIGNMENT_TIMEOUT:
             mission_id = mission_data["mission"]["mission_id"]
-            print(f"[MissionManager] ⚠️ Timeout na atribuição de {mission_id} para {rover_id}")
-            print(f"[MissionManager]    Nenhum update há {time_since_last_update}s - a libertar rover")
+            print(f"[MissionManager] Timeout na atribuição de {mission_id} para {rover_id}")
+            print(f"[MissionManager] Nenhum update há {time_since_last_update}s - a libertar rover")
             
             # Devolver missão à fila
             self.mission_queue.insert(0, mission_data["mission"])
@@ -366,19 +366,19 @@ class MissionManager:
         stats = self.get_statistics()
         
         print("\n" + "="*60)
-        print("📊 MISSION MANAGER STATUS")
+        print("MISSION MANAGER STATUS")
         print("="*60)
         print(f"Fila de missões:     {stats['queue_size']}")
         print(f"Missões ativas:      {stats['active_missions']}")
         print(f"Total completas:     {stats['total_completed']}")
-        print(f"  ✓ Sucesso:         {stats['success']}")
-        print(f"  ✗ Falhadas:        {stats['failed']}")
-        print(f"  ⊘ Abortadas:       {stats['aborted']}")
+        print(f"  Sucesso:           {stats['success']}")
+        print(f"  Falhadas:          {stats['failed']}")
+        print(f"  Abortadas:         {stats['aborted']}")
         print(f"Total criadas:       {stats['total_created']}")
         print("="*60)
         
         if self.active_missions:
-            print("\n🚀 MISSÕES ATIVAS:")
+            print("\nMISSOES ATIVAS:")
             for rover_id, data in self.active_missions.items():
                 mission = data["mission"]
                 print(f"  {rover_id}: {mission['mission_id']} ({mission['type']}) - {data['progress']}%")
@@ -391,7 +391,7 @@ class MissionManager:
 # ============================================================================
 
 if __name__ == "__main__":
-    print("🧪 Testando Mission Manager...\n")
+    print("Testando Mission Manager...\n")
     
     # Criar gestor
     manager = MissionManager(auto_generate=True, max_queue_size=5)
@@ -413,9 +413,9 @@ if __name__ == "__main__":
         manager.assign_mission("R-002", mission2)
     
     # Tentar atribuir outra missão a R-001 (deve falhar)
-    print("\n⚠️ Tentando atribuir missão a rover ocupado:")
+    print("\nTentando atribuir missão a rover ocupado:")
     if manager.is_rover_busy("R-001"):
-        print("R-001 já tem missão ativa - BLOQUEADO ✓")
+        print("R-001 já tem missão ativa - BLOQUEADO")
     
     manager.print_status()
     
@@ -430,7 +430,7 @@ if __name__ == "__main__":
     manager.complete_mission("R-001", mission1["mission_id"], "SUCCESS")
     
     # R-001 agora pode pedir nova missão
-    print("\n✓ R-001 agora IDLE, pode pedir nova missão:")
+    print("\nR-001 agora IDLE, pode pedir nova missão:")
     mission3 = manager.get_next_mission()
     if mission3:
         manager.assign_mission("R-001", mission3)
@@ -443,4 +443,4 @@ if __name__ == "__main__":
     
     manager.print_status()
     
-    print("\n✅ Testes completos!")
+    print("\nTestes completos")

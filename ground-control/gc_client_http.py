@@ -70,30 +70,7 @@ def setup_logging():
 
 def print_logo():
     """Mostrar logo do Ground Control"""
-    logo = """
-\033[96m╔═══════════════════════════════════════════════════════════════════╗
-║                                                                   ║
-║   ██████╗ ██████╗  ██████╗ ██╗   ██╗███╗   ██╗██████╗            ║
-║  ██╔════╝ ██╔══██╗██╔═══██╗██║   ██║████╗  ██║██╔══██╗           ║
-║  ██║  ███╗██████╔╝██║   ██║██║   ██║██╔██╗ ██║██║  ██║           ║
-║  ██║   ██║██╔══██╗██║   ██║██║   ██║██║╚██╗██║██║  ██║           ║
-║  ╚██████╔╝██║  ██║╚██████╔╝╚██████╔╝██║ ╚████║██████╔╝           ║
-║   ╚═════╝ ╚═╝  ╚═╝ ╚═════╝  ╚═════╝ ╚═╝  ╚═══╝╚═════╝            ║
-║                                                                   ║
-║   ██████╗ ██████╗ ███╗   ██╗████████╗██████╗  ██████╗ ██╗        ║
-║  ██╔════╝██╔═══██╗████╗  ██║╚══██╔══╝██╔══██╗██╔═══██╗██║        ║
-║  ██║     ██║   ██║██╔██╗ ██║   ██║   ██████╔╝██║   ██║██║        ║
-║  ██║     ██║   ██║██║╚██╗██║   ██║   ██╔══██╗██║   ██║██║        ║
-║  ╚██████╗╚██████╔╝██║ ╚████║   ██║   ██║  ██║╚██████╔╝███████╗   ║
-║   ╚═════╝ ╚═════╝ ╚═╝  ╚═══╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝ ╚══════╝   ║
-║                                                                   ║
-║              \033[93m🛰️  Mars Rover Mission Control Center 🛰️\033[96m              ║
-║                   Comunicações por Computador                    ║
-║                         Trabalho Prático 2                       ║
-║                                                                   ║
-╚═══════════════════════════════════════════════════════════════════╝\033[0m
-"""
-    print(logo)
+    print("[Ground Control] Cliente HTTP REST - CC TP2")
 
 
 # ========================
@@ -125,36 +102,36 @@ def cmd_status(api_url):
         data = response.json()
         
         print("\n" + "="*70)
-        print("📊 ESTADO DO SISTEMA")
+        print("ESTADO DO SISTEMA")
         print("="*70)
         print(f"Timestamp: {format_timestamp(data['timestamp'])}")
         print(f"Uptime: {format_duration(data['uptime'])}")
         print()
         
-        print("🛰️  MissionLink Server (UDP 5000):")
+        print("MissionLink Server (UDP 5000):")
         ml = data['mission_link']
-        print(f"  └─ Rovers conectados: {ml['rovers_connected']}")
-        print(f"  └─ Missões na fila: {ml['missions_queue']}")
-        print(f"  └─ Missões ativas: {ml['missions_active']}")
-        print(f"  └─ Missões completas: {ml['missions_completed']}")
+        print(f"  - Rovers conectados: {ml['rovers_connected']}")
+        print(f"  - Missões na fila: {ml['missions_queue']}")
+        print(f"  - Missões ativas: {ml['missions_active']}")
+        print(f"  - Missões completas: {ml['missions_completed']}")
         print()
         
-        print("📡 TelemetryStream Server (TCP 6000):")
+        print("TelemetryStream Server (TCP 6000):")
         ts = data['telemetry_stream']
-        print(f"  └─ Rovers conectados: {ts['rovers_connected']}")
-        print(f"  └─ Telemetrias registadas: {ts['telemetry_count']}")
+        print(f"  - Rovers conectados: {ts['rovers_connected']}")
+        print(f"  - Telemetrias registadas: {ts['telemetry_count']}")
         print()
         
-        print("🌐 API Server (HTTP 8080):")
+        print("API Server (HTTP 8080):")
         api = data['api_server']
-        print(f"  └─ Porta: {api['port']}")
-        print(f"  └─ Requisições servidas: {api['requests_served']}")
+        print(f"  - Porta: {api['port']}")
+        print(f"  - Requisições servidas: {api['requests_served']}")
         print("="*70)
         
         return 0
     
     except requests.exceptions.RequestException as e:
-        print(f"❌ Erro ao contactar API: {e}")
+        print(f"Erro ao contactar API: {e}")
         return 1
 
 
@@ -166,7 +143,7 @@ def cmd_rovers(api_url):
         data = response.json()
         
         print("\n" + "="*70)
-        print(f"🤖 ROVERS ATIVOS ({data['count']})")
+        print(f"ROVERS ATIVOS ({data['count']})")
         print("="*70)
         
         if data['count'] == 0:
@@ -175,26 +152,26 @@ def cmd_rovers(api_url):
         
         for rover in data['rovers']:
             print(f"\n{rover['rover_id']}:")
-            print(f"  └─ Status: {rover['status']}")
-            print(f"  └─ IP: {rover['ip']}")
-            print(f"  └─ Última vez visto: {format_timestamp(rover['last_seen'])}")
+            print(f"  - Status: {rover['status']}")
+            print(f"  - IP: {rover['ip']}")
+            print(f"  - Última vez visto: {format_timestamp(rover['last_seen'])}")
             
             if rover['mission']:
-                print(f"  └─ Missão: {rover['mission']}")
+                print(f"  - Missão: {rover['mission']}")
             
             if rover['telemetry']:
                 tel = rover['telemetry']
-                print(f"  └─ Bateria: {tel['battery']:.1f}%")
+                print(f"  - Bateria: {tel['battery']:.1f}%")
                 pos = tel.get('position', [0, 0])
                 if isinstance(pos, list) and len(pos) >= 2:
-                    print(f"  └─ Posição: ({pos[0]:.1f}, {pos[1]:.1f})")
-                print(f"  └─ Velocidade: {tel['velocity']:.2f} m/s")
+                    print(f"  - Posição: ({pos[0]:.1f}, {pos[1]:.1f})")
+                print(f"  - Velocidade: {tel['velocity']:.2f} m/s")
         
         print("="*70)
         return 0
     
     except requests.exceptions.RequestException as e:
-        print(f"❌ Erro ao contactar API: {e}")
+        print(f"Erro ao contactar API: {e}")
         return 1
 
 
@@ -206,7 +183,7 @@ def cmd_telemetry(api_url, rover_id):
         data = response.json()
         
         print("\n" + "="*70)
-        print(f"📊 TELEMETRIA - {data['rover_id']}")
+        print(f"TELEMETRIA - {data['rover_id']}")
         print("="*70)
         print(f"Timestamp: {format_timestamp(data['timestamp'])}")
         print(f"Status: {data['status']}")
@@ -222,12 +199,12 @@ def cmd_telemetry(api_url, rover_id):
     
     except requests.exceptions.HTTPError as e:
         if e.response.status_code == 404:
-            print(f"❌ Rover {rover_id} não encontrado")
+            print(f"Rover {rover_id} não encontrado")
         else:
-            print(f"❌ Erro HTTP: {e}")
+            print(f"Erro HTTP: {e}")
         return 1
     except requests.exceptions.RequestException as e:
-        print(f"❌ Erro ao contactar API: {e}")
+        print(f"Erro ao contactar API: {e}")
         return 1
 
 
@@ -239,37 +216,37 @@ def cmd_missions(api_url):
         data = response.json()
         
         print("\n" + "="*70)
-        print("📋 MISSÕES")
+        print("MISSOES")
         print("="*70)
         
         # Fila
-        print(f"\n🔵 NA FILA ({data['queue']['count']}):")
+        print(f"\nNA FILA ({data['queue']['count']}):")
         if data['queue']['count'] == 0:
             print("  (vazia)")
         else:
             for mission in data['queue']['missions']:
-                print(f"  └─ {mission['mission_id']}: {mission['type']} ({mission['duration']}s)")
+                print(f"  - {mission['mission_id']}: {mission['type']} ({mission['duration']}s)")
         
         # Ativas
-        print(f"\n🟢 ATIVAS ({data['active']['count']}):")
+        print(f"\nATIVAS ({data['active']['count']}):")
         if data['active']['count'] == 0:
             print("  (nenhuma)")
         else:
             for mission in data['active']['missions']:
                 elapsed = datetime.now().timestamp() - mission['start_time']
-                print(f"  └─ {mission['mission_id']} → {mission['rover_id']}")
+                print(f"  - {mission['mission_id']} -> {mission['rover_id']}")
                 print(
                     f"      {mission['type']} | Progresso: {mission['progress']:.1f}% | "
                     f"Tempo: {format_duration(elapsed)}"
                 )
         
         # Completas
-        print(f"\n✅ COMPLETAS ({data['completed']['count']} últimas):")
+        print(f"\nCOMPLETAS ({data['completed']['count']} ultimas):")
         if data['completed']['count'] == 0:
             print("  (nenhuma)")
         else:
             for mission in data['completed']['missions'][-10:]:
-                print(f"  └─ {mission['mission_id']} → {mission['rover_id']}")
+                print(f"  - {mission['mission_id']} -> {mission['rover_id']}")
                 print(
                     f"      {mission['type']} | Resultado: {mission['result']} | "
                     f"Duração: {format_duration(mission['duration'])}"
@@ -279,7 +256,7 @@ def cmd_missions(api_url):
         return 0
     
     except requests.exceptions.RequestException as e:
-        print(f"❌ Erro ao contactar API: {e}")
+        print(f"Erro ao contactar API: {e}")
         return 1
 
 

@@ -31,7 +31,7 @@ def decode_message(data):
     # 1. Desempacotar header
     header = unpack_header(data)
     msg_type = header['msg_type']
-    msg_type_code = header['msg_type_code']  # ✅ Código raw para debug
+    msg_type_code = header['msg_type_code']  # Codigo raw para debug
     seq_num = header['seq_num']
     payload_size = header['payload_size']
     received_checksum = header['checksum']
@@ -47,7 +47,7 @@ def decode_message(data):
     
     if calculated_checksum != received_checksum:
         # DEBUG: Log detalhado do erro de checksum
-        print(f"[DECODE] ❌ CHECKSUM INVÁLIDO!")
+        print(f"[DECODE] CHECKSUM INVALIDO")
         print(f"[DECODE]    Recebido:  0x{received_checksum:08X}")
         print(f"[DECODE]    Calculado: 0x{calculated_checksum:08X}")
         print(f"[DECODE]    msg_type:  {msg_type} (0x{header.get('msg_type_code', 0):02X})")
@@ -60,22 +60,22 @@ def decode_message(data):
     # 4. Descodificar payload conforme tipo
     if msg_type == 'REQUEST_MISSION':
         result = decode_request_mission(payload, seq_num)
-        result['_msg_type_code'] = msg_type_code  # ✅ DEBUG
+        result['_msg_type_code'] = msg_type_code  # DEBUG
         return result
     
     elif msg_type == 'MISSION_ASSIGNMENT':
         result = decode_mission_assignment(payload, seq_num)
-        result['_msg_type_code'] = msg_type_code  # ✅ DEBUG
+        result['_msg_type_code'] = msg_type_code  # DEBUG
         return result
     
     elif msg_type == 'MISSION_UPDATE':
         result = decode_mission_update(payload, seq_num)
-        result['_msg_type_code'] = msg_type_code  # ✅ DEBUG
+        result['_msg_type_code'] = msg_type_code  # DEBUG
         return result
     
     elif msg_type == 'MISSION_COMPLETE':
         result = decode_mission_complete(payload, seq_num)
-        result['_msg_type_code'] = msg_type_code  # ✅ DEBUG
+        result['_msg_type_code'] = msg_type_code  # DEBUG
         return result
     
     elif msg_type == 'ACK':
@@ -83,7 +83,7 @@ def decode_message(data):
     
     elif msg_type == 'NACK':
         result = decode_nack(payload, seq_num)
-        result['_msg_type_code'] = msg_type_code  # ✅ DEBUG
+        result['_msg_type_code'] = msg_type_code  # DEBUG
         return result
     
     elif msg_type == 'TELEMETRY':

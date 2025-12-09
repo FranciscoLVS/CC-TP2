@@ -130,9 +130,9 @@ class MissionLinkClient:
                     interval=2.0  # Enviar telemetria a cada 2 segundos
                 )
                 self.telemetry_client.start()
-                print(f"[{self.rover_id}] ✅ TelemetryStream iniciado: {mothership_ip}:{ts_port}")
+                print(f"[{self.rover_id}] TelemetryStream iniciado: {mothership_ip}:{ts_port}")
             except Exception as e:
-                print(f"[{self.rover_id}] ⚠️ Erro ao iniciar TelemetryStream: {e}")
+                print(f"[{self.rover_id}] Erro ao iniciar TelemetryStream: {e}")
         
         print(f"[{self.rover_id}] Cliente ML iniciado (BINÁRIO)")
         print(f"[{self.rover_id}] Nave-Mãe: {mothership_ip}:{ml_port}")
@@ -176,14 +176,8 @@ class MissionLinkClient:
 
                 msg_type = message.get('type')
                 seq_num = message.get('seq_num', 'N/A')
-                print(f"[{self.rover_id}] ← Nave-Mãe | {msg_type} | seq={seq_num}")
-
-                # Validar o número de sequência se esperado
+                # Validar o número de sequência se esperado (sem log verboso)
                 if expected_seq_num is not None and seq_num != expected_seq_num:
-                    print(
-                        f"[{self.rover_id}] ⚠️ seq_num incorreto! "
-                        f"Esperado={expected_seq_num}, Recebido={seq_num}. Ignorando."
-                    )
                     continue  # Ignorar pacote e continuar à espera
 
                 return message
@@ -192,13 +186,13 @@ class MissionLinkClient:
                 # Este timeout é do socket.recvfrom, o loop principal tratará o timeout geral
                 continue
             except ValueError as e:
-                print(f"[{self.rover_id}] ❌ Erro ao descodificar: {e}")
+                print(f"[{self.rover_id}] Erro ao descodificar: {e}")
                 continue
             except Exception as e:
-                print(f"[{self.rover_id}] ❌ Erro no receive: {e}")
+                print(f"[{self.rover_id}] Erro no receive: {e}")
                 continue
         
-        print(f"[{self.rover_id}] ⏱️ Timeout ({timeout}s)")
+        print(f"[{self.rover_id}] Timeout ({timeout}s)")
         return None
     
     def request_mission(self):
@@ -208,10 +202,7 @@ class MissionLinkClient:
         Returns:
             bool: True se missão atribuída
         """
-        print(f"\n┌{'─'*60}")
-        print(f"│ [ROVER {self.rover_id}] 🎯 Pedindo nova missão...")
-        print(f"│   └─ Status: {self.simulator.status} | Bateria: {self.simulator.battery:.1f}%")
-        print(f"└{'─'*60}\n")
+        print(f"[ROVER {self.rover_id}] Pedindo missão... status={self.simulator.status} bat={self.simulator.battery:.1f}%")
         
         # Enviar REQUEST_MISSION
         seq_num = self._next_seq_num()
@@ -225,23 +216,23 @@ class MissionLinkClient:
             
             if response is None:
                 if attempt < ML_MAX_RETRIES:
-                    print(f"[ROVER {self.rover_id}] ⚠️  Timeout, retransmitindo ({attempt}/{ML_MAX_RETRIES})...")
+                    print(f"[ROVER {self.rover_id}] Timeout, retry {attempt}/{ML_MAX_RETRIES}")
                     continue
                 else:
-                    print(f"[ROVER {self.rover_id}] ❌ Falha após {ML_MAX_RETRIES} tentativas")
+                    print(f"[ROVER {self.rover_id}] Falha após {ML_MAX_RETRIES} tentativas")
                     return False
             
             if response['type'] == 'NACK':
                 reason = response.get('reason', 'UNKNOWN')
                 if reason == 'NO_MISSIONS':
-                    print(f"[ROVER {self.rover_id}] ⚠️  Sem missões disponíveis no momento")
+                    print(f"[ROVER {self.rover_id}] Sem missões disponíveis no momento")
                 elif reason == 'ROVER_BUSY':
-                    print(f"[ROVER {self.rover_id}] ⚠️  Servidor pensa que ainda temos missão ativa")
+                    print(f"[ROVER {self.rover_id}] Servidor pensa que ainda temos missão ativa")
                     self.current_mission = None
                     self.last_update_time = 0
                     time.sleep(2.0)
                 else:
-                    print(f"[ROVER {self.rover_id}] ❌ NACK: {reason}")
+                    print(f"[ROVER {self.rover_id}] NACK: {reason}")
                 return False
             
             if response['type'] == 'MISSION_ASSIGNMENT':
@@ -262,9 +253,9 @@ class MissionLinkClient:
                 if current_battery < battery_needed:
                     deficit = battery_needed - current_battery
                     
-                    print(f"\n[ROVER {self.rover_id}] ❌ BATERIA INSUFICIENTE!")
-                    print(f"   └─ Atual: {current_battery:.1f}% | Necessária: {battery_needed:.1f}%")
-                    print(f"   └─ Faltam: {deficit:.1f}% | Entrando em modo CHARGING")
+                    print(f"\n[ROVER {self.rover_id}] BATERIA INSUFICIENTE")
+                    print(f"   - Atual: {current_battery:.1f}% | Necessária: {battery_needed:.1f}%")
+                    print(f"   - Faltam: {deficit:.1f}% | Entrando em modo CHARGING")
                     
                     # NÃO enviar ACK - enviar NACK para recusar missão
                     from common import encode_nack
@@ -284,11 +275,7 @@ class MissionLinkClient:
                 self.last_update_time = time.time()
                 self.simulator.start_mission(mission)
                 
-                print(f"\n[ROVER {self.rover_id}] ✅ Missão aceite")
-                print(f"   └─ ID: {mission['mission_id']}")
-                print(f"   └─ Tipo: {mission['type']}")
-                print(f"   └─ Duração: {mission['duration']}s")
-                print(f"   └─ Bateria: {current_battery:.1f}% → ~{(current_battery-battery_required):.1f}%")
+                print(f"[ROVER {self.rover_id}] ASSIGNED id={mission['mission_id']} type={mission['type']} dur={mission['duration']}s bat≈{(current_battery-battery_required):.1f}%")
                 
                 return True
         
@@ -326,7 +313,7 @@ class MissionLinkClient:
                     return False
             
             if response['type'] == 'ACK':
-                print(f"[ROVER {self.rover_id}] 📊 Progresso: {mission_id} → {progress}%")
+                # Silenciar logs frequentes de progresso
                 return True
             elif response['type'] == 'NACK':
                 reason = response.get('reason', 'UNKNOWN')
@@ -369,13 +356,7 @@ class MissionLinkClient:
                     return False
             
             if response['type'] == 'ACK':
-                status_icon = "✅" if result == "SUCCESS" else "⚠️" if result == "ABORTED" else "❌"
-                print(f"\n┌{'─'*60}")
-                print(f"│ [ROVER {self.rover_id}] {status_icon} Missão {mission_id} COMPLETA")
-                print(f"│   └─ Tipo: {mission_type}")
-                print(f"│   └─ Resultado: {result}")
-                print(f"│   └─ Bateria restante: {self.simulator.battery:.1f}%")
-                print(f"└{'─'*60}\n")
+                print(f"[ROVER {self.rover_id}] COMPLETE id={mission_id} type={mission_type} result={result} bat={self.simulator.battery:.1f}%")
                 self.current_mission = None
                 self.last_update_time = 0
                 return True
@@ -390,14 +371,7 @@ class MissionLinkClient:
     
     def run(self):
         """Loop principal do cliente"""
-        print("\n" + "=" * 70)
-        print(f"🤖 ROVER {self.rover_id} ATIVO (PROTOCOLO BINÁRIO)")
-        print("=" * 70)
-        print(f"Comportamento: IDLE-only REQUEST_MISSION")
-        print(f"Nave-Mãe: {self.mothership_ip}:{self.mothership_port}")
-        print(f"Encoding: BINÁRIO (struct + CRC32)")
-        print("=" * 70)
-        print()
+        print(f"[ROVER {self.rover_id}] Cliente ativo | Nave-Mãe {self.mothership_ip}:{self.mothership_port}")
         
         while True:
             try:
@@ -408,7 +382,6 @@ class MissionLinkClient:
                 # ============================================================
                 if self.simulator.status == "IDLE":
                     # ✅ SÓ AQUI PODE PEDIR MISSÃO!
-                    print(f"[{self.rover_id}] Status: IDLE - ✅ Pode pedir missão")
                     
                     if self.request_mission():
                         # Missão atribuída, mudar para IN_MISSION
@@ -426,7 +399,7 @@ class MissionLinkClient:
                     # Verificar se ainda temos missão (pode ter sido limpa após COMPLETE)
                     if self.current_mission is None:
                         print(
-                            f"[{self.rover_id}] ⚠️ Status IN_MISSION mas sem missão ativa, "
+                            f"[{self.rover_id}] Status IN_MISSION mas sem missão ativa, "
                             f"aguardando..."
                         )
                         time.sleep(1)
@@ -440,12 +413,7 @@ class MissionLinkClient:
                     update_interval = self.current_mission.get('update_interval', UPDATE_INTERVAL)
                     time_since_last = now - self.last_update_time
                     
-                    # Debug: mostrar progresso
-                    if int(time_since_last) % 5 == 0 and time_since_last > 0:  # A cada 5 segundos
-                        print(
-                            f"[{self.rover_id}] ⏱️ Progresso: {self.simulator.mission_progress:.1f}% | "
-                            f"Próximo update em: {update_interval - time_since_last:.0f}s"
-                        )
+                    # Silenciar debug de progresso
                     
                     if time_since_last >= update_interval:
                         self.send_mission_update()
@@ -457,15 +425,12 @@ class MissionLinkClient:
                         
                         if self.simulator.status == "CHARGING":
                             # Abortada por bateria
-                            print(
-                                f"\n[{self.rover_id}] ⚠️ Missão {mission_id} "
-                                f"ABORTADA (bateria baixa)!"
-                            )
+                            print(f"[{self.rover_id}] ABORT id={mission_id} motivo=bateria baixa")
                             self.simulator.complete_mission("ABORTED")  # Atualizar status do simulador
                             self.send_mission_complete("ABORTED")
                         else:
                             # Completa com sucesso
-                            print(f"\n[{self.rover_id}] ✅ Missão {mission_id} COMPLETA!")
+                            print(f"[{self.rover_id}] DONE id={mission_id}")
                             self.simulator.complete_mission("SUCCESS")  # Atualizar status do simulador
                             self.send_mission_complete("SUCCESS")
                     
@@ -477,20 +442,17 @@ class MissionLinkClient:
                     self.simulator.battery = min(
                         100.0, self.simulator.battery + self.simulator.charging_rate
                     )
-                    print(
-                        f"[{self.rover_id}] 🔋 Carregando bateria: {old_battery:.1f}% → "
-                        f"{self.simulator.battery:.1f}%"
-                    )
+                    # Silenciar logs de carregamento contínuo
                     
                     # Se bateria cheia, voltar para IDLE
                     if self.simulator.battery >= 100.0:
-                        print(f"[{self.rover_id}] ✅ Bateria recarregada: 100%")
+                        print(f"[{self.rover_id}] Bateria recarregada: 100%")
                         self.simulator.status = "IDLE"
                     
                     time.sleep(1)  # Carregar a cada segundo
                 
                 elif self.simulator.status == "ERROR":
-                    print(f"[{self.rover_id}] ❌ ERRO CRÍTICO")
+                    print(f"[{self.rover_id}] ERRO CRITICO")
                     break
                 
                 else:
@@ -503,7 +465,7 @@ class MissionLinkClient:
                     self.telemetry_client.stop()
                 break
             except Exception as e:
-                print(f"[{self.rover_id}] ❌ Erro: {e}")
+                print(f"[{self.rover_id}] Erro: {e}")
                 import traceback
                 traceback.print_exc()
                 time.sleep(5)

@@ -8,85 +8,85 @@
 
 ---
 
-## 📊 Estado Atual do Projeto
+##  Estado Atual do Projeto
 
 **Fases Concluídas:**
 
-- ✅ **Fase 1:** Preparação e Ambiente (100%) - Topologia CORE com 4 rovers
-- ✅ **Fase 2:** Design dos Protocolos (100%) - MissionLink UDP + TelemetryStream TCP
-- ✅ **Fase 3:** Implementação MissionLink (UDP) - **COMPLETO E VALIDADO**
-- ✅ **Fase 4:** Implementação TelemetryStream (TCP) - **COMPLETO E VALIDADO**
-- ✅ **Fase 5:** API de Observação + Ground Control (HTTP/JSON) - **COMPLETO E VALIDADO**
+- OK **Fase 1:** Preparação e Ambiente (100%) - Topologia CORE com 4 rovers
+- OK **Fase 2:** Design dos Protocolos (100%) - MissionLink UDP + TelemetryStream TCP
+- OK **Fase 3:** Implementação MissionLink (UDP) - **COMPLETO E VALIDADO**
+- OK **Fase 4:** Implementação TelemetryStream (TCP) - **COMPLETO E VALIDADO**
+- OK **Fase 5:** API de Observação + Ground Control (HTTP/JSON) - **COMPLETO E VALIDADO**
 
 **Próxima Fase:**
 
-- 🔜 **Fase 6:** Integração e Testes na Topologia CORE
+-  **Fase 6:** Integração e Testes na Topologia CORE
 
 ---
 
-## 📋 Descrição do Projeto
+##  Descrição do Projeto
 
 Sistema completo de comunicação entre rovers marcianos e uma nave-mãe orbital, implementando:
 
 - **MissionLink (ML):** Protocolo binário sobre UDP para comunicação crítica de missões (porta 5000)
 - **TelemetryStream (TS):** Protocolo binário sobre TCP para telemetria contínua (porta 5001)
-- **API de Observação:** Interface HTTP REST/JSON para monitorização (porta 8080) ✅
-- **Ground Control:** Cliente CLI para visualização dos dados da missão ✅
+- **API de Observação:** Interface HTTP REST/JSON para monitorização (porta 8080) OK
+- **Ground Control:** Cliente CLI para visualização dos dados da missão OK
 
 **Características dos Protocolos:**
 
-- 🔒 **CRC32** para validação de integridade
-- 📦 **Formato binário** eficiente (64-67% menor que JSON)
-- 🔄 **Reconexão automática** para robustez
-- 🧵 **Multi-threading** para operação paralela
-- 📊 **Telemetria em tempo real** a cada 2 segundos
-- 🌐 **API HTTP/JSON** para observação e monitorização
+-  **CRC32** para validação de integridade
+-  **Formato binário** eficiente (64-67% menor que JSON)
+-  **Reconexão automática** para robustez
+-  **Multi-threading** para operação paralela
+-  **Telemetria em tempo real** a cada 2 segundos
+-  **API HTTP/JSON** para observação e monitorização
 
 ---
 
-## 🗂️ Estrutura do Projeto
+## ️ Estrutura do Projeto
 
 ```
 CC/Trabalho/
-├── README.md                     # Este ficheiro
-├── Enunciado.md                  # Enunciado do trabalho
-│
-├── nave-mae/                     # Servidor (Nave-Mãe)
-│   ├── ml_Server_binary.py       # Servidor MissionLink (UDP - porta 5000)
-│   ├── telemetry_server_binary.py # Servidor TelemetryStream (TCP - porta 5001)
-│   ├── api_server_http.py        # API REST (HTTP - porta 8080) ✅
-│   ├── mission_manager.py        # Gestor de missões
-│   ├── start_all_servers.py      # Launcher unificado dos 3 servidores
-│   └── utils_binary.py           # Funções auxiliares protocolos binários
-│
-├── rover/                        # Cliente (Rover)
-│   ├── ml_Client_binary.py       # Cliente MissionLink + TelemetryStream
-│   ├── rover_sim.py              # Simulador de rover
-│   └── utils_binary.py           # Funções auxiliares protocolos binários
-│
-├── ground-control/               # Ground Control (Observação)
-│   └── gc_client_http.py         # Cliente CLI HTTP/JSON ✅
-│
-├── tests/                        # Scripts de teste
-│   ├── test_phase3_complete.sh   # Testes MissionLink
-│   ├── test_phase4_complete.sh   # Testes TelemetryStream
-│   └── test_phase5_complete.sh   # Testes API HTTP ✅
-│
-├── docs/                         # Documentação
-│   ├── PROTOCOLO_BINARIO_COMPLETO.md  # Especificação MissionLink
-│   ├── TELEMETRY_BINARY.md            # Especificação TelemetryStream
-│   ├── FASE3_COMPLETA.md              # Documentação Fase 3
-│   ├── FASE4_COMPLETA.md              # Documentação Fase 4
-│   ├── FASE5_API_OBSERVACAO.md        # Documentação Fase 5 ✅
-│   └── ...
-│
-└── core-config/                  # Configurações CORE
-    └── topologia.imn             # Topologia de rede
+├-- README.md                     # Este ficheiro
+├-- Enunciado.md                  # Enunciado do trabalho
+|
+├-- nave-mae/                     # Servidor (Nave-Mãe)
+|   ├-- ml_Server_binary.py       # Servidor MissionLink (UDP - porta 5000)
+|   ├-- telemetry_server_binary.py # Servidor TelemetryStream (TCP - porta 5001)
+|   ├-- api_server_http.py        # API REST (HTTP - porta 8080) OK
+|   ├-- mission_manager.py        # Gestor de missões
+|   ├-- start_all_servers.py      # Launcher unificado dos 3 servidores
+|   --- utils_binary.py           # Funções auxiliares protocolos binários
+|
+├-- rover/                        # Cliente (Rover)
+|   ├-- ml_Client_binary.py       # Cliente MissionLink + TelemetryStream
+|   ├-- rover_sim.py              # Simulador de rover
+|   --- utils_binary.py           # Funções auxiliares protocolos binários
+|
+├-- ground-control/               # Ground Control (Observação)
+|   --- gc_client_http.py         # Cliente CLI HTTP/JSON OK
+|
+├-- tests/                        # Scripts de teste
+|   ├-- test_phase3_complete.sh   # Testes MissionLink
+|   ├-- test_phase4_complete.sh   # Testes TelemetryStream
+|   --- test_phase5_complete.sh   # Testes API HTTP OK
+|
+├-- docs/                         # Documentação
+|   ├-- PROTOCOLO_BINARIO_COMPLETO.md  # Especificação MissionLink
+|   ├-- TELEMETRY_BINARY.md            # Especificação TelemetryStream
+|   ├-- FASE3_COMPLETA.md              # Documentação Fase 3
+|   ├-- FASE4_COMPLETA.md              # Documentação Fase 4
+|   ├-- FASE5_API_OBSERVACAO.md        # Documentação Fase 5 OK
+|   --- ...
+|
+--- core-config/                  # Configurações CORE
+    --- topologia.imn             # Topologia de rede
 ```
 
 ---
 
-## 🚀 Início Rápido
+##  Início Rápido
 
 ### Pré-requisitos
 
@@ -107,7 +107,7 @@ python3 start_all_servers.py
 Isto inicia:
 - MissionLink Server (UDP porta 5000)
 - TelemetryStream Server (TCP porta 5001)
-- API Server (HTTP porta 8080) ✅
+- API Server (HTTP porta 8080) OK
 
 **Terminal 2 - Rover:**
 ```bash
@@ -115,7 +115,7 @@ cd /home/francisco0504/uni/5semestre/CC/Trabalho/rover
 python3 ml_Client_binary.py R-001 127.0.0.1 5000 6000
 ```
 
-**Terminal 3 - Ground Control (Observação):** ✅
+**Terminal 3 - Ground Control (Observação):** OK
 ```bash
 cd /home/francisco0504/uni/5semestre/CC/Trabalho/ground-control
 
@@ -140,7 +140,7 @@ python3 gc_client_http.py --host 10.0.5.21 --status
 
 ---
 
-## 🌐 API REST de Observação (Fase 5) ✅
+##  API REST de Observação (Fase 5) OK
 
 ### Endpoints Disponíveis
 
@@ -167,7 +167,7 @@ python3 gc_client_http.py --status
 
 ---
 
-## 🧪 Testes
+##  Testes
 
 ### Testes Automatizados
 
@@ -180,7 +180,7 @@ cd /home/francisco0504/uni/5semestre/CC/Trabalho/tests
 # Testar TelemetryStream (Fase 4)
 ./test_phase4_complete.sh
 
-# Testar API HTTP (Fase 5) ✅
+# Testar API HTTP (Fase 5) OK
 ./test_phase5_complete.sh
 ```
 
@@ -189,23 +189,23 @@ cd /home/francisco0504/uni/5semestre/CC/Trabalho/tests
 Ver instruções em cada ficheiro de documentação:
 - **Fase 3**: [`docs/FASE3_COMPLETA.md`](docs/FASE3_COMPLETA.md)
 - **Fase 4**: [`docs/FASE4_COMPLETA.md`](docs/FASE4_COMPLETA.md)
-- **Fase 5**: [`docs/FASE5_API_OBSERVACAO.md`](docs/FASE5_API_OBSERVACAO.md) ✅
+- **Fase 5**: [`docs/FASE5_API_OBSERVACAO.md`](docs/FASE5_API_OBSERVACAO.md) OK
 
 ---
 
-## 📚 Documentação Completa
+##  Documentação Completa
 
 ### Protocolos
 
 - **[Protocolo MissionLink Binário](docs/PROTOCOLO_BINARIO_COMPLETO.md)** - UDP com CRC32
 - **[Protocolo TelemetryStream Binário](docs/TELEMETRY_BINARY.md)** - TCP com CRC32
-- **[API REST HTTP/JSON](docs/FASE5_API_OBSERVACAO.md)** - Observação Ground Control ✅
+- **[API REST HTTP/JSON](docs/FASE5_API_OBSERVACAO.md)** - Observação Ground Control OK
 
 ### Fases do Projeto
 
 - **[Fase 3 - MissionLink](docs/FASE3_COMPLETA.md)** - Implementação UDP
 - **[Fase 4 - TelemetryStream](docs/FASE4_COMPLETA.md)** - Implementação TCP
-- **[Fase 5 - API + Ground Control](docs/FASE5_API_OBSERVACAO.md)** - HTTP REST ✅
+- **[Fase 5 - API + Ground Control](docs/FASE5_API_OBSERVACAO.md)** - HTTP REST OK
 
 ### Topologia
 
@@ -214,45 +214,45 @@ Ver instruções em cada ficheiro de documentação:
 
 ---
 
-## 📊 Comparação de Protocolos
+##  Comparação de Protocolos
 
 | Aspecto | MissionLink (UDP) | TelemetryStream (TCP) | API Observation (HTTP) |
 |---------|-------------------|-----------------------|------------------------|
-| **Porta** | 5000 | 5001 | 8080 ✅ |
-| **Protocolo** | UDP | TCP | HTTP/JSON ✅ |
-| **Formato** | Binário (CRC32) | Binário (CRC32) | JSON ✅ |
-| **Uso** | Comandos críticos | Telemetria contínua | Observação/Admin ✅ |
-| **Frequência** | Sob demanda | 2 segundos | Sob demanda ✅ |
-| **Clientes** | Rovers | Rovers | Ground Control ✅ |
+| **Porta** | 5000 | 5001 | 8080 OK |
+| **Protocolo** | UDP | TCP | HTTP/JSON OK |
+| **Formato** | Binário (CRC32) | Binário (CRC32) | JSON OK |
+| **Uso** | Comandos críticos | Telemetria contínua | Observação/Admin OK |
+| **Frequência** | Sob demanda | 2 segundos | Sob demanda OK |
+| **Clientes** | Rovers | Rovers | Ground Control OK |
 
 ---
 
-## 🎯 Funcionalidades Implementadas
+##  Funcionalidades Implementadas
 
 ### Fase 3 - MissionLink (UDP)
-- ✅ Protocolo binário com CRC32
-- ✅ 5 tipos de mensagens (REGISTER, REQUEST, ASSIGN, UPDATE, COMPLETE)
-- ✅ Validação preventiva de bateria
-- ✅ Gestão automática de fila de missões
-- ✅ Retransmissão e timeout
+- OK Protocolo binário com CRC32
+- OK 5 tipos de mensagens (REGISTER, REQUEST, ASSIGN, UPDATE, COMPLETE)
+- OK Validação preventiva de bateria
+- OK Gestão automática de fila de missões
+- OK Retransmissão e timeout
 
 ### Fase 4 - TelemetryStream (TCP)
-- ✅ Protocolo binário com CRC32
-- ✅ Telemetria contínua (2 segundos)
-- ✅ Múltiplos rovers em paralelo
-- ✅ Reconexão automática
-- ✅ Thread-safe com locks
+- OK Protocolo binário com CRC32
+- OK Telemetria contínua (2 segundos)
+- OK Múltiplos rovers em paralelo
+- OK Reconexão automática
+- OK Thread-safe com locks
 
-### Fase 5 - API + Ground Control ✅
-- ✅ API REST (HTTP/JSON)
-- ✅ 5 endpoints funcionais
-- ✅ Cliente CLI com 5 comandos
-- ✅ Acesso direto aos dados ML/TS
-- ✅ Múltiplos clientes simultâneos
+### Fase 5 - API + Ground Control OK
+- OK API REST (HTTP/JSON)
+- OK 5 endpoints funcionais
+- OK Cliente CLI com 5 comandos
+- OK Acesso direto aos dados ML/TS
+- OK Múltiplos clientes simultâneos
 
 ---
 
-## 🛠️ Próximos Passos (Fase 6)
+## ️ Próximos Passos (Fase 6)
 
 1. **Integração CORE**
    - Deploy na topologia com 4 rovers
@@ -271,14 +271,14 @@ Ver instruções em cada ficheiro de documentação:
 
 ---
 
-## 🧪 Testar Mecanismos de Retransmissão
+##  Testar Mecanismos de Retransmissão
 
 Para observar claramente as **retransmissões UDP** do MissionLink em ação:
 
 ### Opção 1: Aumentar Loss na Topologia CORE
 ```
 # Na GUI do CORE, editar links:
-# - Right-click no link → Configure
+# - Right-click no link -> Configure
 # - BER (Bit Error Rate): 15.0 (15% de perda)
 # - Delay: Manter 100-150ms
 # - Aplicar e observar logs
@@ -294,8 +294,8 @@ sudo tc qdisc del dev eth0 root
 ```
 
 ### O que observar:
-- **Nave-Mãe**: Pacotes duplicados detectados ("[ML Server] ⚠️ Mensagem duplicada")
-- **Rover**: Retransmissões ("[R-001] ⚠️ Sem resposta, retransmitindo...")
+- **Nave-Mãe**: Pacotes duplicados detectados ("[ML Server] ️ Mensagem duplicada")
+- **Rover**: Retransmissões ("[R-001] ️ Sem resposta, retransmitindo...")
 - **Timeout**: 3s por tentativa, máximo 5 tentativas
 - **Com 5% loss**: ~26% probabilidade de ver retransmissão em 1 minuto
 - **Com 20% loss**: ~67% probabilidade de retransmissão imediata
@@ -309,7 +309,7 @@ UPDATE_INTERVAL = 10   # Segundos entre mission updates
 
 ---
 
-## 👥 Grupo PL309
+##  Grupo PL309
 
 **Universidade do Minho - Engenharia Informática**  
 **Disciplina:** Comunicações por Computador  
@@ -317,15 +317,15 @@ UPDATE_INTERVAL = 10   # Segundos entre mission updates
 
 ---
 
-## 📝 Notas
+##  Notas
 
-- Todos os protocolos rover↔nave usam **formato binário** para eficiência
-- API de observação usa **HTTP/JSON** para facilidade de integração ✅
+- Todos os protocolos rover<->nave usam **formato binário** para eficiência
+- API de observação usa **HTTP/JSON** para facilidade de integração OK
 - Sistema **thread-safe** para operação paralela
 - **Reconexão automática** implementada em todos os protocolos
 - Código **limpo e documentado** para manutenção
 
 ---
 
-**Estado:** ✅ **FASE 5 COMPLETA**  
+**Estado:** OK **FASE 5 COMPLETA**  
 **Última Atualização:** 25 de Novembro de 2025

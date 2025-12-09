@@ -144,29 +144,29 @@ Criámos uma estrutura de diretórios modular que reflete a arquitetura do siste
 
 ```
 CC/Trabalho/
-├── common/                   # (será criado na Fase 2)
-│   └── (protocolo binário centralizado)
-│
-├── rover/                    # Cliente Rover
-│   ├── ml_Client_binary.py          # Cliente MissionLink (UDP)
-│   ├── telemetry_client_binary.py   # Cliente TelemetryStream (TCP)
-│   └── rover_sim.py                 # Simulador de rover
-│
-├── nave-mae/                 # Servidor Nave-Mãe
-│   ├── ml_Server_binary.py          # Servidor MissionLink (UDP)
-│   ├── telemetry_server_binary.py   # Servidor TelemetryStream (TCP)
-│   ├── api_server_http.py           # API HTTP REST
-│   ├── mission_manager.py           # Gestor de missões
-│   └── start_all_servers.py         # Launcher unificado
-│
-├── ground-control/           # Cliente Ground Control
-│   └── gc_client_http.py            # Cliente CLI HTTP
-│
-├── docs/                     # Documentação técnica
-│   ├── guides/
-│   └── specs/
-│
-└── tests/                    # Testes (opcional)
+├-- common/                   # (será criado na Fase 2)
+|   --- (protocolo binário centralizado)
+|
+├-- rover/                    # Cliente Rover
+|   ├-- ml_Client_binary.py          # Cliente MissionLink (UDP)
+|   ├-- telemetry_client_binary.py   # Cliente TelemetryStream (TCP)
+|   --- rover_sim.py                 # Simulador de rover
+|
+├-- nave-mae/                 # Servidor Nave-Mãe
+|   ├-- ml_Server_binary.py          # Servidor MissionLink (UDP)
+|   ├-- telemetry_server_binary.py   # Servidor TelemetryStream (TCP)
+|   ├-- api_server_http.py           # API HTTP REST
+|   ├-- mission_manager.py           # Gestor de missões
+|   --- start_all_servers.py         # Launcher unificado
+|
+├-- ground-control/           # Cliente Ground Control
+|   --- gc_client_http.py            # Cliente CLI HTTP
+|
+├-- docs/                     # Documentação técnica
+|   ├-- guides/
+|   --- specs/
+|
+--- tests/                    # Testes (opcional)
 ```
 
 **Justificação da Estrutura:**
@@ -192,16 +192,16 @@ Seguindo as indicações do enunciado de incluir "pelo menos dois rovers" e "pel
                               |
                               | Link direto (low latency)
                               |
-                    ┌─────────┴──────────┐
-                    │    Nave-Mãe        │
-                    │  (Mother-ship)     │
-                    │  10.0.10.20        │
-                    │  10.0.5.21         │
-                    └─────────┬──────────┘
+                    ----------┴-----------
+                    |    Nave-Mãe        |
+                    |  (Mother-ship)     |
+                    |  10.0.10.20        |
+                    |  10.0.5.21         |
+                    ----------┬-----------
                               |
                         [Switch Central]
                               |
-            ┌─────────────────┼─────────────────┐
+            ------------------┼------------------
             |                 |                 |
         Satellite1        Satellite2        Satelite3
          (Router)          (Router)          (Router)
@@ -239,16 +239,16 @@ Configurámos cuidadosamente os parâmetros de cada tipo de link para simular co
 
 | Link | Delay | Bandwidth | Loss | Jitter | Justificação |
 |------|-------|-----------|------|--------|--------------|
-| Satélite ↔ Switch | 150ms | 10 Mbps | 3% | 20ms | Comunicação órbita-órbita, distâncias grandes mas sem obstáculos |
-| Rover ↔ Satélite | 200ms | 5 Mbps | 5% | 50ms | Comunicação superfície-órbita, terreno, atmosfera, ângulos variáveis |
-| Ground Control ↔ Nave-Mãe | 10ms | 100 Mbps | 0% | 0ms | Link terrestre de alta qualidade para observação |
+| Satélite <-> Switch | 150ms | 10 Mbps | 3% | 20ms | Comunicação órbita-órbita, distâncias grandes mas sem obstáculos |
+| Rover <-> Satélite | 200ms | 5 Mbps | 5% | 50ms | Comunicação superfície-órbita, terreno, atmosfera, ângulos variáveis |
+| Ground Control <-> Nave-Mãe | 10ms | 100 Mbps | 0% | 0ms | Link terrestre de alta qualidade para observação |
 
 **Análise de Latência Total (Pior Caso):**
 
 Para um pacote viajar de Rover até Nave-Mãe:
-- Rover → Satélite: 200ms + jitter(0-50ms) = ~225ms
-- Satélite → Switch: 150ms + jitter(0-20ms) = ~160ms
-- Switch → Nave-Mãe: negligível (local)
+- Rover -> Satélite: 200ms + jitter(0-50ms) = ~225ms
+- Satélite -> Switch: 150ms + jitter(0-20ms) = ~160ms
+- Switch -> Nave-Mãe: negligível (local)
 - **Total One-Way:** ~385ms
 - **Round-Trip Time (RTT):** ~770ms
 
@@ -257,8 +257,8 @@ Esta latência é significativa e força-nos a implementar timeouts inteligentes
 **Análise de Perda de Pacotes:**
 
 Probabilidade de perda num caminho completo:
-- P(sucesso Rover→Satélite) = 0.95
-- P(sucesso Satélite→Switch) = 0.97
+- P(sucesso Rover->Satélite) = 0.95
+- P(sucesso Satélite->Switch) = 0.97
 - P(sucesso total) = 0.95 × 0.97 ≈ 0.92
 - **Taxa de perda esperada:** ~8%
 
@@ -376,22 +376,22 @@ Executá-los em threads separadas permite paralelismo real e evita que um servi�
 
 Ao concluirmos a Fase 1, estabelecemos:
 
-✅ **Ambiente de Desenvolvimento Completo:**
+OK **Ambiente de Desenvolvimento Completo:**
 - Python 3.10 configurado
 - Git + GitHub para controlo de versão
 - VS Code com ferramentas de debug
 
-✅ **Topologia CORE Validada:**
+OK **Topologia CORE Validada:**
 - 4 rovers, 3 satélites, 1 nave-mãe, 1 ground control
 - Links configurados com latência, perda e jitter
 - Conectividade UDP/TCP verificada
 
-✅ **Estrutura de Projeto Definida:**
+OK **Estrutura de Projeto Definida:**
 - Organização modular clara
 - Separação de responsabilidades
 - Preparado para desenvolvimento incremental
 
-✅ **Decisões Arquiteturais Documentadas:**
+OK **Decisões Arquiteturais Documentadas:**
 - Modelo cliente-servidor
 - Protocolo binário
 - Multi-threading
@@ -444,18 +444,18 @@ Precisamos de implementar todos estes mecanismos na nossa camada aplicacional.
 Optámos por um formato binário composto por um **header fixo de 16 bytes** seguido de um **payload variável**:
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                    HEADER (16 bytes)                    │
-├──────────┬──────────┬──────────┬──────────┬─────────────┤
-│ msg_type │ sequence │ checksum │ reserved │   length    │
-│ (1 byte) │ (4 bytes)│ (4 bytes)│ (3 bytes)│  (4 bytes)  │
-└──────────┴──────────┴──────────┴──────────┴─────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────┐
-│              PAYLOAD (variável, 0-N bytes)              │
-│        (formato depende do msg_type do header)          │
-└─────────────────────────────────────────────────────────┘
+-----------------------------------------------------------
+|                    HEADER (16 bytes)                    |
+├----------┬----------┬----------┬----------┬-------------┤
+| msg_type | sequence | checksum | reserved |   length    |
+| (1 byte) | (4 bytes)| (4 bytes)| (3 bytes)|  (4 bytes)  |
+-----------┴----------┴----------┴----------┴--------------
+                              |
+                              
+-----------------------------------------------------------
+|              PAYLOAD (variável, 0-N bytes)              |
+|        (formato depende do msg_type do header)          |
+-----------------------------------------------------------
 ```
 
 **Especificação do Header:**
@@ -488,15 +488,15 @@ Definimos sete tipos de mensagens para cobrir todos os cenários de comunicaçã
 
 | Código | Nome | Direção | Propósito |
 |--------|------|---------|-----------|
-| 1 | `REQUEST_MISSION` | Rover → Nave | Rover solicita nova missão |
-| 2 | `MISSION_ASSIGNMENT` | Nave → Rover | Nave atribui missão ao rover |
-| 3 | `MISSION_UPDATE` | Rover → Nave | Rover reporta progresso |
-| 4 | `MISSION_COMPLETE` | Rover → Rover | Rover notifica conclusão |
+| 1 | `REQUEST_MISSION` | Rover -> Nave | Rover solicita nova missão |
+| 2 | `MISSION_ASSIGNMENT` | Nave -> Rover | Nave atribui missão ao rover |
+| 3 | `MISSION_UPDATE` | Rover -> Nave | Rover reporta progresso |
+| 4 | `MISSION_COMPLETE` | Rover -> Rover | Rover notifica conclusão |
 | 5 | `ACK` | Bidirecional | Confirmação de receção bem-sucedida |
 | 6 | `NACK` | Bidirecional | Confirmação negativa (erro ou rejeição) |
-| 7 | `TELEMETRY` | Rover → Nave | Dados de telemetria (usado em TS, mas definido aqui) |
+| 7 | `TELEMETRY` | Rover -> Nave | Dados de telemetria (usado em TS, mas definido aqui) |
 
-**Justificação:** Este conjunto cobre o ciclo de vida completo de uma missão (pedido → atribuição → execução com updates → conclusão) e inclui mecanismos de controlo (ACK/NACK) essenciais para confiabilidade sobre UDP.
+**Justificação:** Este conjunto cobre o ciclo de vida completo de uma missão (pedido -> atribuição -> execução com updates -> conclusão) e inclui mecanismos de controlo (ACK/NACK) essenciais para confiabilidade sobre UDP.
 
 #### 3.2.4 Formatos de Payload Detalhados
 
@@ -758,17 +758,17 @@ Aproveitamos as garantias nativas do TCP:
 Reutilizamos o mesmo formato binário do ML (header + payload) para consistência:
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                    HEADER (16 bytes)                    │
-│              (formato idêntico ao ML)                   │
-└─────────────────────────────────────────────────────────┘
-│                                                           │
-│              PAYLOAD - TELEMETRY (41 bytes)             │
-│  ┌──────────┬────────────┬─────────┬───────┬──────┬────┐│
-│  │ rover_id │  position  │ battery │ speed │ temp │stat││
-│  │(16 bytes)│ (3x float) │(float)  │(float)│(float)│(1B)││
-│  └──────────┴────────────┴─────────┴───────┴──────┴────┘│
-└─────────────────────────────────────────────────────────┘
+-----------------------------------------------------------
+|                    HEADER (16 bytes)                    |
+|              (formato idêntico ao ML)                   |
+-----------------------------------------------------------
+|                                                           |
+|              PAYLOAD - TELEMETRY (41 bytes)             |
+|  -----------┬------------┬---------┬-------┬------┬-----|
+|  | rover_id |  position  | battery | speed | temp |stat||
+|  |(16 bytes)| (3x float) |(float)  |(float)|(float)|(1B)||
+|  -----------┴------------┴---------┴-------┴------┴-----|
+-----------------------------------------------------------
 ```
 
 **Diferenças face ao ML:**
@@ -1224,8 +1224,8 @@ Rover-001                Nave-Mãe              Mission Manager
 **Análise do Padrão de Updates:**
 
 - **Frequência 10s:** Padrão para testes (configurável até 120s para produção)
-- **Progresso crescente:** 20% → 45% → 70% → 95% mostrando evolução
-- **Bateria decrescente:** 95% → 88% → 80% → 73% simulando consumo realista
+- **Progresso crescente:** 20% -> 45% -> 70% -> 95% mostrando evolução
+- **Bateria decrescente:** 95% -> 88% -> 80% -> 73% simulando consumo realista
 - **Posição atualizada:** Coordenadas mudam a cada update, simulando movimento
 - **Temperatura variável:** Oscila entre -15°C e -18°C (variação ambiente)
 
@@ -1275,7 +1275,7 @@ Rover-001                Nave-Mãe
    | [7] Compara:            |
    |     esperado=0x12345678 |
    |     obtido=0x87654321   |
-   |     MISMATCH! ❌        |
+   |     MISMATCH! FAIL        |
    |                         |
    |  [8] NACK (seq=500)     |
    |------------------------>|
@@ -1302,7 +1302,7 @@ Rover-001                Nave-Mãe
    | [13] Compara:           |
    |      esperado=0x12345678|
    |      obtido=0x12345678  |
-   |      MATCH! ✅          |
+   |      MATCH! OK          |
    |                         |
    | [14] Valida seq=500     |
    |      Não é duplicado    |
@@ -1355,13 +1355,13 @@ Rover-001                Nave-Mãe
    |      task=DRILL         |
    |                         |
    | [2] Recebe mensagem     |
-   |     Checksum: OK ✅     |
-   |     Sequence: OK ✅     |
+   |     Checksum: OK OK     |
+   |     Sequence: OK OK     |
    |                         |
    | [3] Verifica estado:    |
    |     current_mission=1001|
    |     state=MISSION       |
-   |     → JÁ OCUPADO!       |
+   |     -> JÁ OCUPADO!       |
    |                         |
    | [4] Decisão: REJEITAR   |
    |     Não pode executar   |
@@ -1467,18 +1467,18 @@ Rover-002                Nave-Mãe
    |      task=SAMPLE        |
    |                         |
    | [5] Recebe assignment   |
-   |     Checksum: OK ✅     |
+   |     Checksum: OK OK     |
    |                         |
    | [6] Valida requisitos:  |
    |     Calcula energia     |
    |     necessária          |
-   |     → 25% + margem 10%  |
-   |     → Total: 35%        |
+   |     -> 25% + margem 10%  |
+   |     -> Total: 35%        |
    |                         |
    | [7] Verifica bateria:   |
    |     Atual: 18%          |
    |     Necessário: 35%     |
-   |     → INSUFICIENTE! ❌  |
+   |     -> INSUFICIENTE! FAIL  |
    |                         |
    | [8] Decisão: REJEITAR   |
    |     Aceitar causaria    |
@@ -1571,9 +1571,9 @@ Rover-003                Nave-Mãe              Ground Control
    |      duration=1200s     |                         |
    |                         |                         |
    | [5] Valida:             |                         |
-   |     ✅ Checksum OK      |                         |
-   |     ✅ Battery OK (100%)|                         |
-   |     ✅ Estado IDLE      |                         |
+   |     OK Checksum OK      |                         |
+   |     OK Battery OK (100%)|                         |
+   |     OK Estado IDLE      |                         |
    |                         |                         |
    |  [6] ACK (seq=2000)     |                         |
    |------------------------>|                         |
@@ -1679,13 +1679,13 @@ Rover-003                Nave-Mãe              Ground Control
 - **Updates enviados:** 5 (cada 10s durante teste rápido)
 - **Mensagens totais:** 16 (REQUEST, ASSIGNMENT, 5 UPDATEs, COMPLETE + ACKs)
 - **Bytes transmitidos:** ~800 bytes (~1.3 bytes/segundo em média)
-- **Bateria consumida:** 22% (100% → 78%)
+- **Bateria consumida:** 22% (100% -> 78%)
 - **Sucessos/Falhas:** 100% sucesso (todos os ACKs recebidos)
 
 **Observações Importantes:**
 
 1. **Updates regulares:** Intervalo configurável (10s para testes, até 120s em produção)
-2. **Progresso não-linear:** 15% → 35% → 58% → 80% → 100% (realista para navegação + captura)
+2. **Progresso não-linear:** 15% -> 35% -> 58% -> 80% -> 100% (realista para navegação + captura)
 3. **Bateria decrescente:** Consumo constante e previsível
 4. **API sempre atualizada:** Ground Control pode consultar a qualquer momento
 5. **Conclusão explícita:** MISSION_COMPLETE necessário para fechar ciclo
@@ -1843,13 +1843,13 @@ Para uma missão de 8 horas: ~800 KB - extremamente eficiente!
 
 Se usássemos HTTP REST (polling cada 2s):
 ```
-Rover → Nave: POST /telemetry HTTP/1.1
+Rover -> Nave: POST /telemetry HTTP/1.1
               Content-Type: application/json
               Content-Length: 180
               
               {"rover_id": "ROVER-001", ...}
 
-Nave → Rover: HTTP/1.1 200 OK
+Nave -> Rover: HTTP/1.1 200 OK
               Content-Length: 15
               
               {"status": "ok"}
@@ -2219,27 +2219,27 @@ Desenvolvemos um total de **10 diagramas detalhados** cobrindo todos os cenário
 
 **MissionLink (UDP) - 7 diagramas:**
 
-1. ✅ **Atribuição Normal:** Fluxo completo REQUEST → ASSIGNMENT → UPDATES → COMPLETE
-2. ✅ **Perda de Pacote:** Retransmissões e deteção de duplicados
-3. ✅ **Updates Periódicos:** Padrão de comunicação durante missão (10s configurável)
-4. ✅ **Checksum Inválido:** NACK com reason=CHECKSUM_FAIL e retransmissão
-5. ✅ **Rover Ocupado:** NACK com reason=BUSY, enfileiramento de missão
-6. ✅ **Bateria Baixa:** NACK com reason=LOW_BATTERY, rejeição inteligente
-7. ✅ **Missão Completa:** Ciclo completo de 10 minutos com todas as fases
+1. OK **Atribuição Normal:** Fluxo completo REQUEST -> ASSIGNMENT -> UPDATES -> COMPLETE
+2. OK **Perda de Pacote:** Retransmissões e deteção de duplicados
+3. OK **Updates Periódicos:** Padrão de comunicação durante missão (10s configurável)
+4. OK **Checksum Inválido:** NACK com reason=CHECKSUM_FAIL e retransmissão
+5. OK **Rover Ocupado:** NACK com reason=BUSY, enfileiramento de missão
+6. OK **Bateria Baixa:** NACK com reason=LOW_BATTERY, rejeição inteligente
+7. OK **Missão Completa:** Ciclo completo de 10 minutos com todas as fases
 
 **TelemetryStream (TCP) - 3 diagramas:**
 
-8. ✅ **Estabelecimento:** Handshake TCP 3-way e criação de thread
-9. ✅ **Streaming Contínuo:** Telemetria cada 2s com análise de volume
-10. ✅ **Ciclo de Vida Completo:** Do connect() ao close() incluindo missão
+8. OK **Estabelecimento:** Handshake TCP 3-way e criação de thread
+9. OK **Streaming Contínuo:** Telemetria cada 2s com análise de volume
+10. OK **Ciclo de Vida Completo:** Do connect() ao close() incluindo missão
 
 **Cobertura Total:**
 
-- ✅ Cenários de sucesso (fluxos normais)
-- ✅ Cenários de erro de rede (perda, corrupção)
-- ✅ Cenários de erro de lógica (rover ocupado, bateria baixa)
-- ✅ Integração com componentes (Mission Manager, Ground Control, Telemetry DB)
-- ✅ Análise quantitativa (bytes, timing, consumo de bateria)
+- OK Cenários de sucesso (fluxos normais)
+- OK Cenários de erro de rede (perda, corrupção)
+- OK Cenários de erro de lógica (rover ocupado, bateria baixa)
+- OK Integração com componentes (Mission Manager, Ground Control, Telemetry DB)
+- OK Análise quantitativa (bytes, timing, consumo de bateria)
 
 ### 3.9 Estrutura Final dos Ficheiros
 
@@ -2247,30 +2247,30 @@ Após esta fase de design, a nossa estrutura de projeto ficou:
 
 ### 3.10 Validação do Design
 CC/Trabalho/
-├── common/
-│   ├── __init__.py
-│   └── protocol.py          # ★ Módulo centralizado de protocolo
-│
-├── rover/
-│   ├── ml_client_binary.py
-│   ├── telemetry_client_binary.py
-│   └── rover_sim.py
-│
-├── nave-mae/
-│   ├── ml_server_binary.py
-│   ├── telemetry_server_binary.py
-│   ├── api_server_http.py
-│   ├── mission_manager.py
-│   └── start_all_servers.py
-│
-├── ground-control/
-│   └── gc_client_http.py
-│
-└── docs/
-    └── specs/
-        ├── protocol-ml.md   # ★ Especificação detalhada ML
-        ├── protocol-ts.md   # ★ Especificação detalhada TS
-        └── api-spec.md      # ★ Especificação REST API
+├-- common/
+|   ├-- __init__.py
+|   --- protocol.py          # * Módulo centralizado de protocolo
+|
+├-- rover/
+|   ├-- ml_client_binary.py
+|   ├-- telemetry_client_binary.py
+|   --- rover_sim.py
+|
+├-- nave-mae/
+|   ├-- ml_server_binary.py
+|   ├-- telemetry_server_binary.py
+|   ├-- api_server_http.py
+|   ├-- mission_manager.py
+|   --- start_all_servers.py
+|
+├-- ground-control/
+|   --- gc_client_http.py
+|
+--- docs/
+    --- specs/
+        ├-- protocol-ml.md   # * Especificação detalhada ML
+        ├-- protocol-ts.md   # * Especificação detalhada TS
+        --- api-spec.md      # * Especificação REST API
 ```
 
 ### 3.8 Validação do Design
@@ -2279,27 +2279,27 @@ Antes de prosseguirmos para implementação, validámos o nosso design face aos 
 ### 3.11 Análise de Eficiência
 **Checklist de Requisitos do Enunciado:**
 
-✅ **"Desenvolver um protocolo aplicacional (MissionLink - ML) sobre UDP"**
+OK **"Desenvolver um protocolo aplicacional (MissionLink - ML) sobre UDP"**
    - Protocolo binário definido com 7 tipos de mensagem
    - Formato de header e payloads especificados byte-a-byte
 
-✅ **"Mecanismos adicionais para garantir a entrega e integridade dos pacotes"**
+OK **"Mecanismos adicionais para garantir a entrega e integridade dos pacotes"**
    - Números de sequência para deteção de duplicados
    - Checksums CRC32 para validação de integridade
    - ACK/NACK explícitos
    - Retransmissões com timeout e backoff
 
-✅ **"Implementar um protocolo aplicacional (TelemetryStream - TS) sobre TCP"**
+OK **"Implementar um protocolo aplicacional (TelemetryStream - TS) sobre TCP"**
    - Reutilização do formato binário
    - Conexões persistentes
    - Envio periódico cada 2 segundos
 
-✅ **"Desenvolver uma API de Observação na Nave-Mãe"**
+OK **"Desenvolver uma API de Observação na Nave-Mãe"**
    - HTTP REST com 4 endpoints principais
    - Formato JSON para respostas
    - Agregação de dados de ML e TS
 
-✅ **"Definição dos protocolos, formatos de mensagem, diagramas de sequência"**
+OK **"Definição dos protocolos, formatos de mensagem, diagramas de sequência"**
    - Todos os formatos documentados
    - Três diagramas de sequência detalhados
    - Especificações completas em `docs/specs/`
@@ -2372,33 +2372,33 @@ Resumimos as principais decisões tomadas nesta fase:
 
 Ao concluirmos a Fase 2, produzimos:
 
-✅ **Especificação Completa do Protocolo Binário:**
+OK **Especificação Completa do Protocolo Binário:**
 - Header de 16 bytes documentado
 - 7 tipos de mensagem com formatos byte-a-byte
 - Funções de encoding/decoding em `common/protocol.py`
 
-✅ **Mecanismos de Confiabilidade sobre UDP:**
+OK **Mecanismos de Confiabilidade sobre UDP:**
 - Números de sequência
 - Checksums CRC32
 - ACK/NACK com retransmissões
 - Timeouts adaptativos
 
-✅ **Especificação do TelemetryStream TCP:**
+OK **Especificação do TelemetryStream TCP:**
 - Reutilização do formato binário
 - Padrão de conexão persistente
 - Frequência de 2 segundos
 
-✅ **API de Observação HTTP REST:**
+OK **API de Observação HTTP REST:**
 - 4 endpoints documentados
 - Formato JSON das respostas
 - Arquitetura stateless
 
-✅ **Diagramas de Sequência (10 diagramas completos):**
+OK **Diagramas de Sequência (10 diagramas completos):**
 - **ML/UDP (7):** Atribuição normal, perda de pacotes, updates periódicos, checksum inválido, rover ocupado, bateria baixa, missão completa
 - **TS/TCP (3):** Estabelecimento, streaming contínuo, ciclo de vida completo
 - Cobertura total de cenários normais e de erro
 
-✅ **Análise de Eficiência:**
+OK **Análise de Eficiência:**
 - 75% de economia vs JSON
 - ~52 KB por missão de 30 min
 - <0.01% de utilização do link
@@ -2440,7 +2440,7 @@ Seguimos uma metodologia incremental:
 2. Criar servidor básico que aceita REQUEST_MISSION
 3. Criar cliente básico que envia REQUEST_MISSION
 4. Adicionar mecanismos de confiabilidade (ACK, retransmissões, checksums)
-5. Implementar fluxo completo de missão (REQUEST → ASSIGNMENT → UPDATES → COMPLETE)
+5. Implementar fluxo completo de missão (REQUEST -> ASSIGNMENT -> UPDATES -> COMPLETE)
 6. Testar com múltiplos rovers e condições adversas
 
 ### 4.2 Módulo Comum (`common/`)
@@ -2451,12 +2451,12 @@ Criámos uma biblioteca centralizada para garantir que Rover e Nave-Mãe usam ex
 
 ```python
 common/
-├── __init__.py           # Exportações públicas
-├── constants.py          # Constantes do protocolo
-├── header.py             # Funções de header
-├── encoding.py           # Funções de encoding (Dict → Bytes)
-├── decoding.py           # Funções de decoding (Bytes → Dict)
-└── telemetry.py          # Funções específicas de telemetria
+├-- __init__.py           # Exportações públicas
+├-- constants.py          # Constantes do protocolo
+├-- header.py             # Funções de header
+├-- encoding.py           # Funções de encoding (Dict -> Bytes)
+├-- decoding.py           # Funções de decoding (Bytes -> Dict)
+--- telemetry.py          # Funções específicas de telemetria
 ```
 
 **Justificação da Estrutura:**
@@ -2515,13 +2515,13 @@ RESULT_STATUS_INV = {v: k for k, v in RESULT_STATUS.items()}
 
 **Decisão de Design - Mapeamentos Bidirecionais:**
 
-Criámos dicionários inversos (`MSG_TYPES_INV`, `NACK_REASONS_INV`) para facilitar tanto encoding (nome → código) como decoding (código → nome):
+Criámos dicionários inversos (`MSG_TYPES_INV`, `NACK_REASONS_INV`) para facilitar tanto encoding (nome -> código) como decoding (código -> nome):
 
 ```python
-# Encoding: nome → código
+# Encoding: nome -> código
 msg_type_code = MSG_TYPES['REQUEST_MISSION']  # 0x01
 
-# Decoding: código → nome
+# Decoding: código -> nome
 msg_type_name = MSG_TYPES_INV[0x01]  # 'REQUEST_MISSION'
 ```
 
@@ -2871,8 +2871,8 @@ class MissionLinkServer:
         
         # Estado para confiabilidade
         self.received_seq = defaultdict(list)  # Deteção de duplicados
-        self.rover_addresses = {}  # Mapeamento rover_id → (ip, port)
-        self.addr_to_rover = {}    # Mapeamento (ip, port) → rover_id
+        self.rover_addresses = {}  # Mapeamento rover_id -> (ip, port)
+        self.addr_to_rover = {}    # Mapeamento (ip, port) -> rover_id
         self.response_cache = {}   # Cache de respostas para retransmissões
         
         # Tracking de rovers (para API de Observação)
@@ -2922,18 +2922,18 @@ Mantemos apenas os últimos 100 sequence numbers por rover. Isto é suficiente p
 **2. Mapeamento Bidirecional de Endereços:**
 
 ```python
-self.rover_addresses = {}  # rover_id → (ip, port)
-self.addr_to_rover = {}    # (ip, port) → rover_id
+self.rover_addresses = {}  # rover_id -> (ip, port)
+self.addr_to_rover = {}    # (ip, port) -> rover_id
 ```
 
 Precisamos de ambos os mapeamentos porque:
-- **rover_id → addr:** Para enviar mensagens para um rover específico
-- **addr → rover_id:** Para identificar rover quando recebemos mensagem (UDP não mantém "conexão")
+- **rover_id -> addr:** Para enviar mensagens para um rover específico
+- **addr -> rover_id:** Para identificar rover quando recebemos mensagem (UDP não mantém "conexão")
 
 **3. Cache de Respostas (`response_cache`):**
 
 ```python
-self.response_cache = {}  # (rover_id, msg_type, seq_num) → packet
+self.response_cache = {}  # (rover_id, msg_type, seq_num) -> packet
 
 # Ao enviar MISSION_ASSIGNMENT:
 packet = encode_mission_assignment(mission, seq_num)
@@ -2950,8 +2950,8 @@ if self._is_duplicate(rover_id, seq_num):
 **Importância do Cache:**
 
 Sem cache, ao receber REQUEST duplicado, teríamos duas opções ruins:
-1. Ignorar → Rover fica bloqueado esperando ASSIGNMENT
-2. Processar novamente → Pode atribuir missão duplicada
+1. Ignorar -> Rover fica bloqueado esperando ASSIGNMENT
+2. Processar novamente -> Pode atribuir missão duplicada
 
 Com cache, simplesmente reenviamos a resposta original - **idempotência perfeita**.
 
@@ -2969,8 +2969,8 @@ def handle_request_mission(self, message, addr):
     Fluxo:
     1. Extrair rover_id da mensagem
     2. Guardar endereço do rover (mapeamento bidirecional)
-    3. Verificar se rover já tem missão ativa → NACK se sim
-    4. Verificar se há missões disponíveis → NACK se não
+    3. Verificar se rover já tem missão ativa -> NACK se sim
+    4. Verificar se há missões disponíveis -> NACK se não
     5. Obter próxima missão da fila
     6. Atribuir missão ao rover
     7. Enviar MISSION_ASSIGNMENT (não ACK!)
@@ -2979,7 +2979,7 @@ def handle_request_mission(self, message, addr):
     rover_id = message['rover_id']
     seq_num = message['seq_num']
     
-    print(f"\n[ML Server] 📥 REQUEST_MISSION de {rover_id}")
+    print(f"\n[ML Server]  REQUEST_MISSION de {rover_id}")
     
     # Guardar endereço (bidirecional)
     self.rover_addresses[rover_id] = addr
@@ -2995,19 +2995,19 @@ def handle_request_mission(self, message, addr):
     
     # Verificações de estado
     if self.mission_manager.is_rover_busy(rover_id):
-        print(f"[ML Server] ⚠️ {rover_id} já tem missão ativa")
+        print(f"[ML Server] ️ {rover_id} já tem missão ativa")
         self._send_nack(seq_num, "ROVER_BUSY", addr)
         return
     
     if len(self.mission_manager.mission_queue) == 0:
-        print(f"[ML Server] ⚠️ Sem missões disponíveis")
+        print(f"[ML Server] ️ Sem missões disponíveis")
         self._send_nack(seq_num, "NO_MISSIONS", addr)
         return
     
     # Obter e atribuir missão
     mission = self.mission_manager.get_next_mission()
     if not self.mission_manager.assign_mission(rover_id, mission):
-        print(f"[ML Server] ❌ Falha ao atribuir missão")
+        print(f"[ML Server] FAIL Falha ao atribuir missão")
         self._send_nack(seq_num, "ROVER_BUSY", addr)
         return
     
@@ -3027,14 +3027,14 @@ def handle_request_mission(self, message, addr):
     self._mark_as_received(rover_id, seq_num)
     self.response_cache[(rover_id, 'REQUEST_MISSION', seq_num)] = packet
     
-    print(f"[ML Server] ✅ Missão {mission['mission_id']} atribuída a {rover_id}")
+    print(f"[ML Server] OK Missão {mission['mission_id']} atribuída a {rover_id}")
 ```
 
 **Nota Importante - Simplificação do Fluxo:**
 
 Após implementação e testes iniciais, percebemos que enviar ACK após REQUEST e depois ASSIGNMENT era redundante. O ASSIGNMENT já funciona como confirmação implícita de que o REQUEST foi recebido. Esta simplificação:
 
-- Reduz mensagens de 3 para 2 (REQUEST → ASSIGNMENT)
+- Reduz mensagens de 3 para 2 (REQUEST -> ASSIGNMENT)
 - Diminui latência em ~400ms (1 RTT)
 - Mantém mesma garantia de confiabilidade
 
@@ -3078,9 +3078,9 @@ def handle_mission_update(self, message, addr):
         ack_packet = encode_ack(seq_num)
         self.response_cache[(rover_id, 'MISSION_UPDATE', seq_num)] = ack_packet
         
-        print(f"[ML Server] 📊 Update: {rover_id} | {mission_id} → {progress:.0f}%")
+        print(f"[ML Server]  Update: {rover_id} | {mission_id} -> {progress:.0f}%")
     else:
-        print(f"[ML Server] ⚠️ Missão {mission_id} não encontrada")
+        print(f"[ML Server] ️ Missão {mission_id} não encontrada")
         self._send_nack(seq_num, "UNKNOWN_MISSION", addr)
 ```
 
@@ -3103,13 +3103,13 @@ def handle_nack(self, message, addr):
     reason = message.get('reason', 'UNKNOWN')
     rover_id = self.addr_to_rover.get(addr)
     
-    print(f"[ML Server] ⚠️ NACK de {rover_id}: reason={reason}")
+    print(f"[ML Server] ️ NACK de {rover_id}: reason={reason}")
     
     # Se NACK por bateria, libertar rover imediatamente
     if reason == "INSUFFICIENT_BATTERY" and rover_id:
         if rover_id in self.mission_manager.active_missions:
             del self.mission_manager.active_missions[rover_id]
-            print(f"[ML Server] 🔋 {rover_id} libertado (bateria insuficiente)")
+            print(f"[ML Server]  {rover_id} libertado (bateria insuficiente)")
 ```
 
 Este handler foi adicionado após descobrirmos que rovers com bateria baixa ficavam "presos" com missão atribuída mas nunca executada.
@@ -3119,7 +3119,7 @@ Este handler foi adicionado após descobrirmos que rovers com bateria baixa fica
 ```python
 def run(self):
     """Loop principal - processa mensagens continuamente."""
-    print("[ML Server] 👂 A aguardar mensagens...\n")
+    print("[ML Server]  A aguardar mensagens...\n")
     
     while True:
         try:
@@ -3130,21 +3130,21 @@ def run(self):
             try:
                 message = decode_message(data)
             except ValueError as e:
-                print(f"[ML Server] ❌ Erro ao descodificar: {e}")
+                print(f"[ML Server] FAIL Erro ao descodificar: {e}")
                 continue  # Não podemos enviar NACK sem seq_num válido
             
             msg_type = message['type']
             seq_num = message['seq_num']
             
             # Log de receção
-            print(f"[ML Server] ← {addr[0]}:{addr[1]} | {msg_type} | seq={seq_num}")
+            print(f"[ML Server] <- {addr[0]}:{addr[1]} | {msg_type} | seq={seq_num}")
             
             # Verificar duplicados ANTES de processar
             if msg_type in ['REQUEST_MISSION', 'MISSION_UPDATE', 'MISSION_COMPLETE']:
                 rover_id = message.get('rover_id')
                 
                 if rover_id and self._is_duplicate(rover_id, seq_num):
-                    print(f"[ML Server] 🔄 Mensagem duplicada - retransmitindo do cache")
+                    print(f"[ML Server]  Mensagem duplicada - retransmitindo do cache")
                     
                     # Reenviar resposta do cache
                     cached_response = self.response_cache.get(
@@ -3171,13 +3171,13 @@ def run(self):
             elif msg_type == "NACK":
                 self.handle_nack(message, addr)
             else:
-                print(f"[ML Server] ⚠️ Tipo desconhecido: {msg_type}")
+                print(f"[ML Server] ️ Tipo desconhecido: {msg_type}")
         
         except KeyboardInterrupt:
             print("\n[ML Server] Encerrando...")
             break
         except Exception as e:
-            print(f"[ML Server] ❌ Erro: {e}")
+            print(f"[ML Server] FAIL Erro: {e}")
             import traceback
             traceback.print_exc()
 ```
@@ -3186,10 +3186,10 @@ def run(self):
 
 A ordem das operações no loop é crucial:
 
-1. **Descodificar primeiro** → Se falhar, descartar pacote
-2. **Verificar duplicados** → Se duplicado, retransmitir do cache SEM processar
-3. **Processar mensagem** → Só se não for duplicado
-4. **Marcar como recebido** → Só DEPOIS de processar com sucesso
+1. **Descodificar primeiro** -> Se falhar, descartar pacote
+2. **Verificar duplicados** -> Se duplicado, retransmitir do cache SEM processar
+3. **Processar mensagem** -> Só se não for duplicado
+4. **Marcar como recebido** -> Só DEPOIS de processar com sucesso
 
 Se marcarmos como recebido ANTES de processar, um erro de processamento causa perda permanente da mensagem (será considerada duplicado em retransmissões).
 
@@ -3237,7 +3237,7 @@ class MissionLinkClient:
                 interval=2.0
             )
             self.telemetry_client.start()
-            print(f"[{rover_id}] ✅ TelemetryStream iniciado")
+            print(f"[{rover_id}] OK TelemetryStream iniciado")
 ```
 
 **Decisão de Design - Integração ML + TS:**
@@ -3302,7 +3302,7 @@ def _send_with_retries(self, packet, expected_response_type=None,
                         return response
                     
                     # Mensagem inesperada, ignorar e continuar aguardando
-                    print(f"[{self.rover_id}] ⚠️ Mensagem inesperada: "
+                    print(f"[{self.rover_id}] ️ Mensagem inesperada: "
                           f"{response['type']}")
                 
                 except socket.timeout:
@@ -3312,10 +3312,10 @@ def _send_with_retries(self, packet, expected_response_type=None,
             print(f"[{self.rover_id}] ⏱️ Timeout (tentativa {attempt+1}/{max_retries})")
         
         except Exception as e:
-            print(f"[{self.rover_id}] ❌ Erro no envio: {e}")
+            print(f"[{self.rover_id}] FAIL Erro no envio: {e}")
     
     # Falhou após todas as tentativas
-    print(f"[{self.rover_id}] ❌ Falha após {max_retries} tentativas")
+    print(f"[{self.rover_id}] FAIL Falha após {max_retries} tentativas")
     return None
 ```
 
@@ -3336,12 +3336,12 @@ def request_mission(self):
     Returns:
         bool: True se missão atribuída, False caso contrário
     """
-    print(f"\n[{self.rover_id}] 📤 A pedir missão...")
+    print(f"\n[{self.rover_id}]  A pedir missão...")
     
     # Verificar bateria preventivamente
     battery = self.simulator.get_battery_level()
     if battery < 30.0:  # Threshold mínimo
-        print(f"[{self.rover_id}] 🔋 Bateria baixa ({battery:.1f}%) - "
+        print(f"[{self.rover_id}]  Bateria baixa ({battery:.1f}%) - "
               f"não vou pedir missão")
         return False
     
@@ -3358,12 +3358,12 @@ def request_mission(self):
     )
     
     if response is None:
-        print(f"[{self.rover_id}] ❌ Sem resposta da Nave-Mãe")
+        print(f"[{self.rover_id}] FAIL Sem resposta da Nave-Mãe")
         return False
     
     if response['type'] == 'NACK':
         reason = response.get('reason', 'UNKNOWN')
-        print(f"[{self.rover_id}] ❌ Missão rejeitada: {reason}")
+        print(f"[{self.rover_id}] FAIL Missão rejeitada: {reason}")
         return False
     
     # Processar MISSION_ASSIGNMENT
@@ -3387,10 +3387,10 @@ def request_mission(self):
     # Atualizar simulador
     self.simulator.set_state('IN_MISSION')
     
-    print(f"[{self.rover_id}] ✅ Missão recebida: {mission['mission_id']}")
-    print(f"   └─ Tipo: {mission['type']}")
-    print(f"   └─ Duração: {mission['duration']}s")
-    print(f"   └─ Updates cada: {mission['update_interval']}s")
+    print(f"[{self.rover_id}] OK Missão recebida: {mission['mission_id']}")
+    print(f"   -- Tipo: {mission['type']}")
+    print(f"   -- Duração: {mission['duration']}s")
+    print(f"   -- Updates cada: {mission['update_interval']}s")
     
     return True
 ```
@@ -3425,7 +3425,7 @@ def execute_mission(self):
     
     start_time = time.time()
     
-    print(f"[{self.rover_id}] 🚀 Missão iniciada: {mission['mission_id']}")
+    print(f"[{self.rover_id}]  Missão iniciada: {mission['mission_id']}")
     
     while True:
         # Calcular progresso baseado no tempo
@@ -3444,7 +3444,7 @@ def execute_mission(self):
         
         # Verificar se missão completa
         if progress >= 100.0:
-            print(f"[{self.rover_id}] ✅ Missão completa!")
+            print(f"[{self.rover_id}] OK Missão completa!")
             self.complete_mission('SUCCESS')
             break
         
@@ -3545,7 +3545,7 @@ def test_encode_decode_request_mission():
     assert message['seq_num'] == seq_num
     assert message['timestamp'] == timestamp
     
-    print("✓ REQUEST_MISSION encode/decode OK")
+    print("OK REQUEST_MISSION encode/decode OK")
 ```
 
 Criámos testes similares para todos os tipos de mensagem, validando:
@@ -3570,15 +3570,15 @@ python3 ml_Client_binary.py R-001 127.0.0.1 5000
 
 **Resultados Esperados:**
 ```
-[ML Server] 📥 REQUEST_MISSION de R-001
-[ML Server] ✅ Missão M-001 atribuída a R-001
+[ML Server]  REQUEST_MISSION de R-001
+[ML Server] OK Missão M-001 atribuída a R-001
 
-[R-001] ✅ Missão recebida: M-001
-[R-001] 🚀 Missão iniciada
-[R-001] 📊 Update: 15% completo
-[R-001] 📊 Update: 30% completo
+[R-001] OK Missão recebida: M-001
+[R-001]  Missão iniciada
+[R-001]  Update: 15% completo
+[R-001]  Update: 30% completo
 ...
-[R-001] ✅ Missão completa!
+[R-001] OK Missão completa!
 ```
 
 **Sucesso!** Comunicação básica funcional.
@@ -3597,7 +3597,7 @@ python3 ml_Client_binary.py R-001 127.0.0.1 5000
 # Observar logs:
 [R-001] ⏱️ Timeout (tentativa 1/5)
 [R-001] ⏱️ Timeout (tentativa 2/5)
-[R-001] ✅ Missão recebida: M-001  # Sucesso na 3ª tentativa!
+[R-001] OK Missão recebida: M-001  # Sucesso na 3ª tentativa!
 
 # Remover regra
 sudo tc qdisc del dev lo root
@@ -3619,12 +3619,12 @@ socket.sendto(packet, addr)  # Duplicado!
 
 **Log do Servidor:**
 ```
-[ML Server] 📥 REQUEST_MISSION de R-001 (seq=42)
-[ML Server] ✅ Missão M-001 atribuída
+[ML Server]  REQUEST_MISSION de R-001 (seq=42)
+[ML Server] OK Missão M-001 atribuída
 
-[ML Server] 📥 REQUEST_MISSION de R-001 (seq=42)
-[ML Server] 🔄 Mensagem duplicada - retransmitindo do cache
-[ML Server] ✓ MISSION_ASSIGNMENT reenviado
+[ML Server]  REQUEST_MISSION de R-001 (seq=42)
+[ML Server]  Mensagem duplicada - retransmitindo do cache
+[ML Server] OK MISSION_ASSIGNMENT reenviado
 ```
 
 **Validação:** Duplicados detetados e tratados corretamente sem processar duas vezes.
@@ -3642,7 +3642,7 @@ socket.sendto(packet, addr)
 
 **Log do Servidor:**
 ```
-[ML Server] ❌ Erro ao descodificar: Checksum inválido: 
+[ML Server] FAIL Erro ao descodificar: Checksum inválido: 
     esperado 0x12345678, calculado 0x87654321
 ```
 
@@ -3672,35 +3672,35 @@ socket.sendto(packet, addr)
 
 Ao concluirmos a Fase 3, alcançámos:
 
-✅ **Protocolo Binário Completo:**
+OK **Protocolo Binário Completo:**
 - 7 tipos de mensagem implementados
 - Encoding/decoding com checksums CRC32
 - 75% mais eficiente que JSON
 
-✅ **Mecanismos de Confiabilidade:**
+OK **Mecanismos de Confiabilidade:**
 - Números de sequência com deteção de duplicados
 - Retransmissões automáticas (até 5 tentativas)
 - Timeouts adaptativos (3s por tentativa)
 - Cache de respostas para idempotência
 
-✅ **Servidor ML Robusto:**
+OK **Servidor ML Robusto:**
 - Suporta múltiplos rovers simultâneos
 - Tracking de estado em tempo real
 - Gestão automática de fila de missões
 - Tratamento gracioso de erros
 
-✅ **Cliente ML Completo:**
+OK **Cliente ML Completo:**
 - Integração com simulador físico
 - Validação preventiva de bateria
 - Updates periódicos configuráveis (10s padrão, 120s em produção)
 - Reconexão automática após falhas
 
-✅ **Testes Validados:**
-- Comunicação básica: ✓
-- Retransmissões: ✓ (recupera de 80% perda)
-- Duplicados: ✓ (detetados e ignorados)
-- Checksums: ✓ (corrupção rejeitada)
-- Múltiplos rovers: ✓ (testado com 4 rovers)
+OK **Testes Validados:**
+- Comunicação básica: OK
+- Retransmissões: OK (recupera de 80% perda)
+- Duplicados: OK (detetados e ignorados)
+- Checksums: OK (corrupção rejeitada)
+- Múltiplos rovers: OK (testado com 4 rovers)
 
 **Estatísticas de Implementação:**
 
@@ -3793,17 +3793,17 @@ class TelemetryServer:
         self.clients_lock = threading.Lock()
         self.buffer_lock = threading.Lock()
         
-        print(f"[TS Server] 🌐 TelemetryStream a ouvir em {host}:{port}")
+        print(f"[TS Server]  TelemetryStream a ouvir em {host}:{port}")
     
     def run(self):
         """Loop principal - aceitar novas conexões."""
-        print("[TS Server] 👂 A aguardar conexões...\n")
+        print("[TS Server]  A aguardar conexões...\n")
         
         while True:
             try:
                 client_socket, client_address = self.socket.accept()
                 
-                print(f"[TS Server] 🔌 Nova conexão de {client_address}")
+                print(f"[TS Server]  Nova conexão de {client_address}")
                 
                 # Criar thread para este cliente
                 client_thread = threading.Thread(
@@ -3818,7 +3818,7 @@ class TelemetryServer:
                 self.cleanup()
                 break
             except Exception as e:
-                print(f"[TS Server] ❌ Erro ao aceitar conexão: {e}")
+                print(f"[TS Server] FAIL Erro ao aceitar conexão: {e}")
 ```
 
 **Justificação - Multi-threading vs Asyncio:**
@@ -3859,7 +3859,7 @@ def handle_client(self, client_socket, client_address):
             
             # Validação de sanidade
             if msg_length > 10240:  # 10KB max
-                print(f"[TS Server] ⚠️ Mensagem muito grande: {msg_length} bytes")
+                print(f"[TS Server] ️ Mensagem muito grande: {msg_length} bytes")
                 break
             
             # Receber mensagem completa
@@ -3871,7 +3871,7 @@ def handle_client(self, client_socket, client_address):
             try:
                 message = decode_message(data)
             except ValueError as e:
-                print(f"[TS Server] ❌ Erro ao descodificar: {e}")
+                print(f"[TS Server] FAIL Erro ao descodificar: {e}")
                 continue  # Ignorar mensagem inválida, manter conexão
             
             # Primeira mensagem identifica rover
@@ -3893,7 +3893,7 @@ def handle_client(self, client_socket, client_address):
             if message['type'] == 'TELEMETRY_DATA':
                 self._process_telemetry(rover_id, message)
             else:
-                print(f"[TS Server] ⚠️ Tipo inesperado: {message['type']}")
+                print(f"[TS Server] ️ Tipo inesperado: {message['type']}")
             
             # Atualizar last_seen
             with self.clients_lock:
@@ -3901,9 +3901,9 @@ def handle_client(self, client_socket, client_address):
                     self.clients[rover_id]['last_seen'] = time.time()
     
     except ConnectionResetError:
-        print(f"[TS Server] 🔌 {rover_id or client_address} desconectou abruptamente")
+        print(f"[TS Server]  {rover_id or client_address} desconectou abruptamente")
     except Exception as e:
-        print(f"[TS Server] ❌ Erro ao processar cliente {rover_id}: {e}")
+        print(f"[TS Server] FAIL Erro ao processar cliente {rover_id}: {e}")
         import traceback
         traceback.print_exc()
     finally:
@@ -3912,7 +3912,7 @@ def handle_client(self, client_socket, client_address):
             with self.clients_lock:
                 if rover_id in self.clients:
                     del self.clients[rover_id]
-                    print(f"[TS Server] ❌ {rover_id} desconectado")
+                    print(f"[TS Server] FAIL {rover_id} desconectado")
         
         try:
             client_socket.close()
@@ -3979,11 +3979,11 @@ def _process_telemetry(self, rover_id, message):
         try:
             self.api_notifier(telemetry)
         except Exception as e:
-            print(f"[TS Server] ⚠️ Erro ao notificar API: {e}")
+            print(f"[TS Server] ️ Erro ao notificar API: {e}")
     
     # Log periódico (cada 10 mensagens para não poluir)
     if len(self.telemetry_buffer[rover_id]) % 10 == 0:
-        print(f"[TS Server] 📊 {rover_id}: "
+        print(f"[TS Server]  {rover_id}: "
               f"pos=({telemetry['position']['x']:.1f}, "
               f"{telemetry['position']['y']:.1f}), "
               f"vel={telemetry['velocity']:.2f}, "
@@ -4038,14 +4038,14 @@ class TelemetryClient:
     def start(self):
         """Iniciar envio de telemetria em background."""
         if self.running:
-            print(f"[{self.rover_id} TS] ⚠️ Já está em execução")
+            print(f"[{self.rover_id} TS] ️ Já está em execução")
             return
         
         self.running = True
         self.thread = threading.Thread(target=self._telemetry_loop, daemon=True)
         self.thread.start()
         
-        print(f"[{self.rover_id} TS] ✅ TelemetryStream iniciado "
+        print(f"[{self.rover_id} TS] OK TelemetryStream iniciado "
               f"({self.interval}s interval)")
     
     def stop(self):
@@ -4076,7 +4076,7 @@ def _telemetry_loop(self):
     Mantém conexão persistente e reenvia periodicamente.
     Reconecta automaticamente se perder conexão.
     """
-    print(f"[{self.rover_id} TS] 🔄 Loop de telemetria iniciado")
+    print(f"[{self.rover_id} TS]  Loop de telemetria iniciado")
     
     while self.running:
         try:
@@ -4108,10 +4108,10 @@ def _telemetry_loop(self):
             time.sleep(self.interval)
         
         except (ConnectionResetError, BrokenPipeError):
-            print(f"[{self.rover_id} TS] 🔌 Conexão perdida - a tentar reconectar...")
+            print(f"[{self.rover_id} TS]  Conexão perdida - a tentar reconectar...")
             self._disconnect()
         except Exception as e:
-            print(f"[{self.rover_id} TS] ❌ Erro: {e}")
+            print(f"[{self.rover_id} TS] FAIL Erro: {e}")
             self._disconnect()
             time.sleep(5.0)
     
@@ -4143,7 +4143,7 @@ def _connect(self):
         bool: True se conectado, False se falhou
     """
     try:
-        print(f"[{self.rover_id} TS] 🔌 A conectar a {self.nave_host}:{self.nave_port}...")
+        print(f"[{self.rover_id} TS]  A conectar a {self.nave_host}:{self.nave_port}...")
         
         self.socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.socket.settimeout(5.0)  # Timeout de conexão
@@ -4154,7 +4154,7 @@ def _connect(self):
         self.socket.settimeout(None)
         
         self.connected = True
-        print(f"[{self.rover_id} TS] ✅ Conectado!")
+        print(f"[{self.rover_id} TS] OK Conectado!")
         
         return True
     
@@ -4162,10 +4162,10 @@ def _connect(self):
         print(f"[{self.rover_id} TS] ⏱️ Timeout ao conectar")
         return False
     except ConnectionRefusedError:
-        print(f"[{self.rover_id} TS] ❌ Conexão recusada (servidor offline?)")
+        print(f"[{self.rover_id} TS] FAIL Conexão recusada (servidor offline?)")
         return False
     except Exception as e:
-        print(f"[{self.rover_id} TS] ❌ Erro ao conectar: {e}")
+        print(f"[{self.rover_id} TS] FAIL Erro ao conectar: {e}")
         return False
 
 def _disconnect(self):
@@ -4307,16 +4307,16 @@ python3 telemetry_client_binary.py R-001 127.0.0.1 6000
 
 **Resultado Esperado:**
 ```
-[TS Server] 🔌 Nova conexão de ('127.0.0.1', 54321)
+[TS Server]  Nova conexão de ('127.0.0.1', 54321)
 [TS Server] 🆔 Cliente identificado como R-001
 
-[R-001 TS] ✅ Conectado!
-[R-001 TS] 📡 Telemetria enviada (seq=1)
-[R-001 TS] 📡 Telemetria enviada (seq=2)
+[R-001 TS] OK Conectado!
+[R-001 TS]  Telemetria enviada (seq=1)
+[R-001 TS]  Telemetria enviada (seq=2)
 ...
 ```
 
-✅ **Sucesso!**
+OK **Sucesso!**
 
 #### 5.5.2 Teste de Múltiplos Rovers
 
@@ -4331,25 +4331,25 @@ python3 telemetry_client_binary.py R-004 127.0.0.1 6000 &
 
 **Log do Servidor:**
 ```
-[TS Server] 🔌 Nova conexão de ('127.0.0.1', 54321)
+[TS Server]  Nova conexão de ('127.0.0.1', 54321)
 [TS Server] 🆔 Cliente identificado como R-001
 
-[TS Server] 🔌 Nova conexão de ('127.0.0.1', 54322)
+[TS Server]  Nova conexão de ('127.0.0.1', 54322)
 [TS Server] 🆔 Cliente identificado como R-002
 
-[TS Server] 🔌 Nova conexão de ('127.0.0.1', 54323)
+[TS Server]  Nova conexão de ('127.0.0.1', 54323)
 [TS Server] 🆔 Cliente identificado como R-003
 
-[TS Server] 🔌 Nova conexão de ('127.0.0.1', 54324)
+[TS Server]  Nova conexão de ('127.0.0.1', 54324)
 [TS Server] 🆔 Cliente identificado como R-004
 
-[TS Server] 📊 R-001: pos=(10.5, 20.3), vel=2.50, temp=35.2°C, bat=95.0%
-[TS Server] 📊 R-002: pos=(15.7, 18.1), vel=1.80, temp=33.8°C, bat=92.0%
-[TS Server] 📊 R-003: pos=(8.2, 25.9), vel=3.10, temp=37.1°C, bat=88.0%
-[TS Server] 📊 R-004: pos=(12.1, 22.4), vel=2.20, temp=34.5°C, bat=90.0%
+[TS Server]  R-001: pos=(10.5, 20.3), vel=2.50, temp=35.2°C, bat=95.0%
+[TS Server]  R-002: pos=(15.7, 18.1), vel=1.80, temp=33.8°C, bat=92.0%
+[TS Server]  R-003: pos=(8.2, 25.9), vel=3.10, temp=37.1°C, bat=88.0%
+[TS Server]  R-004: pos=(12.1, 22.4), vel=2.20, temp=34.5°C, bat=90.0%
 ```
 
-✅ **4 threads a processar concorrentemente, sem interferências!**
+OK **4 threads a processar concorrentemente, sem interferências!**
 
 #### 5.5.3 Teste de Reconexão
 
@@ -4364,22 +4364,22 @@ python3 telemetry_client_binary.py R-001 127.0.0.1 6000
 pkill -f telemetry_server
 
 # Log do Cliente:
-[R-001 TS] 🔌 Conexão perdida - a tentar reconectar...
-[R-001 TS] ❌ Conexão recusada (servidor offline?)
+[R-001 TS]  Conexão perdida - a tentar reconectar...
+[R-001 TS] FAIL Conexão recusada (servidor offline?)
 [aguardando 5s]
-[R-001 TS] ❌ Conexão recusada (servidor offline?)
+[R-001 TS] FAIL Conexão recusada (servidor offline?)
 ...
 
 # 3. Reiniciar servidor
 python3 telemetry_server_binary.py
 
 # Log do Cliente:
-[R-001 TS] 🔌 A conectar a 127.0.0.1:6000...
-[R-001 TS] ✅ Conectado!
-[R-001 TS] 📡 Telemetria enviada (seq=42)
+[R-001 TS]  A conectar a 127.0.0.1:6000...
+[R-001 TS] OK Conectado!
+[R-001 TS]  Telemetria enviada (seq=42)
 ```
 
-✅ **Reconexão automática funcional!**
+OK **Reconexão automática funcional!**
 
 #### 5.5.4 Teste de Integridade de Dados
 
@@ -4415,12 +4415,12 @@ def test_telemetry_integrity():
     assert abs(message['temperature'] - test_data['temperature']) < 0.1
     assert abs(message['battery'] - test_data['battery']) < 0.1
     
-    print("✓ Integridade de dados OK")
+    print("OK Integridade de dados OK")
 
 test_telemetry_integrity()
 ```
 
-✅ **Dados preservados com precisão de float32!**
+OK **Dados preservados com precisão de float32!**
 
 ### 5.6 Integração ML + TS
 
@@ -4464,29 +4464,29 @@ def main():
 
 Ao concluirmos a Fase 4, alcançámos:
 
-✅ **Servidor TCP Multi-threaded:**
+OK **Servidor TCP Multi-threaded:**
 - Suporta 10+ rovers simultâneos
 - Thread dedicada por rover (isolamento de falhas)
 - Buffer circular com últimos 100 registos
 - Callback para notificar API
 
-✅ **Cliente TCP Robusto:**
+OK **Cliente TCP Robusto:**
 - Conexão persistente durante toda a missão
 - Reconexão automática (5s retry)
 - Thread dedicada (não bloqueia ML)
 - Integração com RoverSimulator
 
-✅ **Protocolo Binário Eficiente:**
+OK **Protocolo Binário Eficiente:**
 - Reuso de header do ML
 - 28 bytes de payload telemetry
 - Framing com comprimento prefixado
 - Checksums CRC32 para integridade
 
-✅ **Testes Validados:**
-- Conexão básica: ✓
-- Múltiplos rovers: ✓ (testado com 4)
-- Reconexão: ✓ (automática após 5s)
-- Integridade de dados: ✓ (precisão float32)
+OK **Testes Validados:**
+- Conexão básica: OK
+- Múltiplos rovers: OK (testado com 4)
+- Reconexão: OK (automática após 5s)
+- Integridade de dados: OK (precisão float32)
 
 **Estatísticas de Implementação:**
 
@@ -4584,7 +4584,7 @@ class ObservationAPI:
     def start(self):
         """Iniciar servidor HTTP em thread dedicada."""
         if self.thread and self.thread.is_alive():
-            print("[API] ⚠️ Servidor já está em execução")
+            print("[API] ️ Servidor já está em execução")
             return
         
         self.thread = threading.Thread(
@@ -4593,7 +4593,7 @@ class ObservationAPI:
         )
         self.thread.start()
         
-        print(f"[API] 🌐 Servidor HTTP a ouvir em http://{self.host}:{self.port}")
+        print(f"[API]  Servidor HTTP a ouvir em http://{self.host}:{self.port}")
     
     def _run_server(self):
         """Executar servidor Flask."""
@@ -4609,9 +4609,9 @@ class ObservationAPI:
 
 | Framework | Prós | Contras | Decisão |
 |-----------|------|---------|---------|
-| Flask | Leve, simples, flexível | Sem async nativo | ✅ Escolhido |
-| FastAPI | Async, validação automática, docs | Mais complexo, requer Python 3.7+ | ❌ Overkill |
-| Django | Full-featured, admin panel | Pesado, muitas features desnecessárias | ❌ Demasiado |
+| Flask | Leve, simples, flexível | Sem async nativo | OK Escolhido |
+| FastAPI | Async, validação automática, docs | Mais complexo, requer Python 3.7+ | FAIL Overkill |
+| Django | Full-featured, admin panel | Pesado, muitas features desnecessárias | FAIL Demasiado |
 
 Flask foi escolhido por ser "just enough" - simples mas suficientemente robusto.
 
@@ -5040,17 +5040,17 @@ class GroundControl:
             if response.status_code == 200:
                 return response.json()
             else:
-                print(f"❌ Erro HTTP {response.status_code}: {response.text}")
+                print(f"FAIL Erro HTTP {response.status_code}: {response.text}")
                 return None
         
         except requests.Timeout:
-            print("❌ Timeout ao contactar API")
+            print("FAIL Timeout ao contactar API")
             return None
         except requests.ConnectionError:
-            print("❌ Não foi possível conectar à API")
+            print("FAIL Não foi possível conectar à API")
             return None
         except Exception as e:
-            print(f"❌ Erro: {e}")
+            print(f"FAIL Erro: {e}")
             return None
 ```
 
@@ -5074,7 +5074,7 @@ def cmd_list(self):
     print(f"{'='*80}\n")
     
     for rover in rovers:
-        print(f"🤖 {rover['rover_id']}")
+        print(f" {rover['rover_id']}")
         print(f"   Status: {rover['status']}")
         
         if rover.get('mission_id'):
@@ -5121,7 +5121,7 @@ def cmd_monitor(self, rover_id, interval=2):
             # Obter dados
             data = self._request(f'/rovers/{rover_id}')
             if not data:
-                print("❌ Erro ao obter dados")
+                print("FAIL Erro ao obter dados")
                 time.sleep(interval)
                 continue
             
@@ -5132,13 +5132,13 @@ def cmd_monitor(self, rover_id, interval=2):
             print(f"{'='*80}\n")
             
             # Status geral
-            print(f"📊 STATUS: {data['status']}")
+            print(f" STATUS: {data['status']}")
             print()
             
             # Missão
             if data.get('mission'):
                 mission = data['mission']
-                print(f"🎯 MISSÃO ATIVA:")
+                print(f" MISSÃO ATIVA:")
                 print(f"   ID: {mission['mission_id']}")
                 print(f"   Tipo: {mission['type']}")
                 print(f"   Progresso: {mission['progress']:.1f}%")
@@ -5159,13 +5159,13 @@ def cmd_monitor(self, rover_id, interval=2):
                 
                 print()
             else:
-                print(f"🎯 MISSÃO: Nenhuma")
+                print(f" MISSÃO: Nenhuma")
                 print()
             
             # Telemetria
             if data.get('telemetry'):
                 telem = data['telemetry']
-                print(f"📡 TELEMETRIA:")
+                print(f" TELEMETRIA:")
                 print(f"   Posição: ({telem['position']['x']:.2f}, "
                       f"{telem['position']['y']:.2f})")
                 print(f"   Velocidade: {telem['velocity']:.2f} m/s")
@@ -5174,23 +5174,23 @@ def cmd_monitor(self, rover_id, interval=2):
                 # Bateria com indicador visual
                 battery = telem['battery']
                 if battery > 70:
-                    battery_icon = '🔋'
+                    battery_icon = ''
                 elif battery > 30:
-                    battery_icon = '🔋'
+                    battery_icon = ''
                 else:
                     battery_icon = '🪫'
                 print(f"   Bateria: {battery_icon} {battery:.1f}%")
                 
                 print()
             else:
-                print(f"📡 TELEMETRIA: Não disponível")
+                print(f" TELEMETRIA: Não disponível")
                 print()
             
             # Conectividade
             conn = data.get('connectivity', {})
-            print(f"🔌 CONECTIVIDADE:")
-            print(f"   MissionLink: {'🟢 Online' if conn.get('ml_last_seen', 0) > 0 else '🔴 Offline'}")
-            print(f"   TelemetryStream: {'🟢 Conectado' if conn.get('ts_connected') else '🔴 Desconectado'}")
+            print(f" CONECTIVIDADE:")
+            print(f"   MissionLink: {' Online' if conn.get('ml_last_seen', 0) > 0 else ' Offline'}")
+            print(f"   TelemetryStream: {' Conectado' if conn.get('ts_connected') else ' Desconectado'}")
             
             print()
             print(f"Próxima atualização em {interval}s... (Ctrl+C para sair)")
@@ -5257,13 +5257,13 @@ def run(self):
             elif cmd == 'missions':
                 self.cmd_missions()
             else:
-                print("❌ Comando inválido. Digite 'help' para ver comandos.")
+                print("FAIL Comando inválido. Digite 'help' para ver comandos.")
         
         except KeyboardInterrupt:
             print("\n")
             continue
         except Exception as e:
-            print(f"❌ Erro: {e}")
+            print(f"FAIL Erro: {e}")
 
 if __name__ == '__main__':
     gc = GroundControl('http://localhost:8080')
@@ -5284,24 +5284,24 @@ def main():
     
     # 1. Criar Mission Manager
     mission_manager = MissionManager(auto_generate=True, max_queue_size=10)
-    print(f"✅ Mission Manager iniciado ({len(mission_manager.mission_queue)} missões)")
+    print(f"OK Mission Manager iniciado ({len(mission_manager.mission_queue)} missões)")
     
     # 2. Iniciar Servidor MissionLink (UDP)
     ml_server = MissionLinkServer(port=5000, mission_manager=mission_manager)
     ml_thread = threading.Thread(target=ml_server.run, daemon=True)
     ml_thread.start()
-    print(f"✅ MissionLink Server (UDP) a ouvir na porta 5000")
+    print(f"OK MissionLink Server (UDP) a ouvir na porta 5000")
     
     # 3. Iniciar Servidor TelemetryStream (TCP)
     ts_server = TelemetryServer(port=6000)
     ts_thread = threading.Thread(target=ts_server.run, daemon=True)
     ts_thread.start()
-    print(f"✅ TelemetryStream Server (TCP) a ouvir na porta 6000")
+    print(f"OK TelemetryStream Server (TCP) a ouvir na porta 6000")
     
     # 4. Iniciar API de Observação (HTTP)
     api_server = ObservationAPI(ml_server=ml_server, ts_server=ts_server, port=8080)
     api_server.start()
-    print(f"✅ Observation API (HTTP) a ouvir na porta 8080")
+    print(f"OK Observation API (HTTP) a ouvir na porta 8080")
     
     print()
     print("="*80)
@@ -5360,10 +5360,10 @@ curl http://localhost:8080/missions | jq
 
 **Resultados:**
 
-✅ Todos os endpoints retornaram JSON válido  
-✅ Dados consistentes entre ML e TS  
-✅ Paginação funcional  
-✅ Timestamps corretos
+OK Todos os endpoints retornaram JSON válido  
+OK Dados consistentes entre ML e TS  
+OK Paginação funcional  
+OK Timestamps corretos
 
 #### 6.5.2 Teste de Ground Control
 
@@ -5375,7 +5375,7 @@ ground-control> list
                             ROVERS CONECTADOS                                  
 ================================================================================
 
-🤖 R-001
+ R-001
    Status: IN_MISSION
    Missão: M-001 (CAPTURE_IMAGE)
    Progresso: 23.5%
@@ -5384,7 +5384,7 @@ ground-control> list
    Posição: (23.4, 45.6)
    Último contacto: há 2s
 
-🤖 R-002
+ R-002
    Status: IDLE
    Missão: Nenhuma
    Bateria: 98.1%
@@ -5397,28 +5397,28 @@ Total: 2 rover(s)
 ground-control> monitor R-001
 ```
 
-✅ Interface CLI funcional  
-✅ Dados em tempo real  
-✅ Barra de progresso visual  
-✅ Atualização a cada 2s
+OK Interface CLI funcional  
+OK Dados em tempo real  
+OK Barra de progresso visual  
+OK Atualização a cada 2s
 
 ### 6.6 Resultados da Fase 5
 
 Ao concluirmos a Fase 5, alcançámos:
 
-✅ **API HTTP REST Completa:**
+OK **API HTTP REST Completa:**
 - 4 endpoints funcionais
 - Agregação de dados ML + TS
 - Paginação implementada
 - Tratamento de erros robusto
 
-✅ **Ground Control CLI:**
+OK **Ground Control CLI:**
 - 5 comandos implementados
 - Monitorização em tempo real
 - Interface user-friendly
 - Funciona via SSH
 
-✅ **Integração Completa:**
+OK **Integração Completa:**
 - Sistema unificado (ML + TS + API)
 - Startup automatizado
 - Configuração documentada
@@ -5462,30 +5462,30 @@ Após validação local, procedemos ao deployment na emulação CORE com condiç
 #### 7.1.1 Topologia Final
 
 ```
-┌──────────────┐
-│  Nave-Mãe    │  10.0.0.1
-│  (PC)        │
-└──────┬───────┘
-       │ eth0 (10.0.0.0/24)
-       │
-    ┌──┴──┐
-    │ sw1 │ Switch Principal
-    └──┬──┘
-       │
-    ┌──┴────────────┬────────────┬────────────┐
-    │               │            │            │
-┌───┴───┐      ┌───┴───┐   ┌───┴───┐   ┌───┴───┐
-│ sat-A │      │ sat-B │   │ sat-C │   │ sat-D │
-│(rtr)  │      │(rtr)  │   │(rtr)  │   │(rtr)  │
-└───┬───┘      └───┬───┘   └───┬───┘   └───┬───┘
-    │ 10.0.1.1     │ 10.0.2.1  │ 10.0.3.1  │ 10.0.4.1
-    │              │           │           │
-    │ wlan0        │ wlan0     │ wlan0     │ wlan0
-    │              │           │           │
-┌───┴───┐      ┌───┴───┐   ┌───┴───┐   ┌───┴───┐
-│ R-001 │      │ R-002 │   │ R-003 │   │ R-004 │
-│       │      │       │   │       │   │       │
-└───────┘      └───────┘   └───────┘   └───────┘
+----------------
+|  Nave-Mãe    |  10.0.0.1
+|  (PC)        |
+-------┬--------
+       | eth0 (10.0.0.0/24)
+       |
+    ---┴---
+    | sw1 | Switch Principal
+    ---┬---
+       |
+    ---┴------------┬------------┬-------------
+    |               |            |            |
+----┴----      ----┴----   ----┴----   ----┴----
+| sat-A |      | sat-B |   | sat-C |   | sat-D |
+|(rtr)  |      |(rtr)  |   |(rtr)  |   |(rtr)  |
+----┬----      ----┬----   ----┬----   ----┬----
+    | 10.0.1.1     | 10.0.2.1  | 10.0.3.1  | 10.0.4.1
+    |              |           |           |
+    | wlan0        | wlan0     | wlan0     | wlan0
+    |              |           |           |
+----┴----      ----┴----   ----┴----   ----┴----
+| R-001 |      | R-002 |   | R-003 |   | R-004 |
+|       |      |       |   |       |   |       |
+---------      ---------   ---------   ---------
 10.0.1.10      10.0.2.10   10.0.3.10   10.0.4.10
 ```
 
@@ -5493,13 +5493,13 @@ Após validação local, procedemos ao deployment na emulação CORE com condiç
 
 | Link | Perda de Pacotes | Latência | Jitter | Largura de Banda |
 |------|------------------|----------|--------|------------------|
-| Nave-Mãe ↔ Switch | 0% | 5ms | 1ms | 100 Mbps |
-| Switch ↔ Satélites | 5% | 50ms | 10ms | 10 Mbps |
-| Satélites ↔ Rovers | 25% | 200ms | 50ms | 1 Mbps |
+| Nave-Mãe <-> Switch | 0% | 5ms | 1ms | 100 Mbps |
+| Switch <-> Satélites | 5% | 50ms | 10ms | 10 Mbps |
+| Satélites <-> Rovers | 25% | 200ms | 50ms | 1 Mbps |
 
 **Justificação dos Parâmetros:**
 
-- **Latência Rover ↔ Nave:** ~255ms total (realista para comunicações espaciais)
+- **Latência Rover <-> Nave:** ~255ms total (realista para comunicações espaciais)
 - **Perda de Pacotes:** 25% em WLAN simula interferências atmosféricas
 - **Jitter:** 50ms simula variabilidade do canal wireless
 - **Largura de Banda:** 1 Mbps adequado para telemeria/comandos (não streaming video)
@@ -5526,7 +5526,7 @@ sleep 2
 cd /opt/nave-mae
 python3 nave_mae_main.py > /var/log/nave-mae.log 2>&1 &
 
-echo "✅ Nave-Mãe iniciada"
+echo "OK Nave-Mãe iniciada"
 ```
 
 **Rovers (`core-config/rover-init.sh`):**
@@ -5547,7 +5547,7 @@ sleep 5
 cd /opt/rover
 python3 rover_main.py $ROVER_ID $NAVE_IP > /var/log/rover-$ROVER_ID.log 2>&1 &
 
-echo "✅ Rover $ROVER_ID iniciado"
+echo "OK Rover $ROVER_ID iniciado"
 ```
 
 **Satélites:**
@@ -5584,20 +5584,20 @@ tail -f /var/log/rover-R-001.log
 **Resultados:**
 
 ```
-[ML Server] 📥 REQUEST_MISSION de R-001
-[ML Server] ✅ Missão M-001 atribuída a R-001
-[ML Server] ← 10.0.1.10:45233 | MISSION_UPDATE | seq=2
-[ML Server] ← 10.0.1.10:45233 | MISSION_UPDATE | seq=3
-[ML Server] ← 10.0.1.10:45233 | MISSION_COMPLETE | seq=6
-[ML Server] 🏁 M-001 COMPLETA - R-001 agora IDLE
+[ML Server]  REQUEST_MISSION de R-001
+[ML Server] OK Missão M-001 atribuída a R-001
+[ML Server] <- 10.0.1.10:45233 | MISSION_UPDATE | seq=2
+[ML Server] <- 10.0.1.10:45233 | MISSION_UPDATE | seq=3
+[ML Server] <- 10.0.1.10:45233 | MISSION_COMPLETE | seq=6
+[ML Server]  M-001 COMPLETA - R-001 agora IDLE
 
-[R-001] ✅ Missão recebida: M-001
-[R-001] 🚀 Missão iniciada
-[R-001] 📊 Update: 25% completo
-[R-001] 📊 Update: 50% completo
-[R-001] 📊 Update: 75% completo
-[R-001] 📊 Update: 100% completo
-[R-001] ✅ Missão M-001 COMPLETA!
+[R-001] OK Missão recebida: M-001
+[R-001]  Missão iniciada
+[R-001]  Update: 25% completo
+[R-001]  Update: 50% completo
+[R-001]  Update: 75% completo
+[R-001]  Update: 100% completo
+[R-001] OK Missão M-001 COMPLETA!
 ```
 
 **Estatísticas:**
@@ -5606,7 +5606,7 @@ tail -f /var/log/rover-R-001.log
 - Taxa de sucesso: 100% (0 retransmissões)
 - Latência média: ~10ms RTT
 
-✅ **Teste passou! Protocolo funcional em rede ideal.**
+OK **Teste passou! Protocolo funcional em rede ideal.**
 
 #### 7.2.2 Teste 2: 4 Rovers Simultâneos
 
@@ -5619,24 +5619,24 @@ tail -f /var/log/rover-R-001.log
 **Resultados:**
 
 ```
-[ML Server] 📥 REQUEST_MISSION de R-001
-[ML Server] 📥 REQUEST_MISSION de R-002
-[ML Server] 📥 REQUEST_MISSION de R-003
-[ML Server] 📥 REQUEST_MISSION de R-004
+[ML Server]  REQUEST_MISSION de R-001
+[ML Server]  REQUEST_MISSION de R-002
+[ML Server]  REQUEST_MISSION de R-003
+[ML Server]  REQUEST_MISSION de R-004
 
-[ML Server] ✅ M-001 → R-001
-[ML Server] ✅ M-002 → R-002
-[ML Server] ✅ M-003 → R-003
-[ML Server] ✅ M-004 → R-004
+[ML Server] OK M-001 -> R-001
+[ML Server] OK M-002 -> R-002
+[ML Server] OK M-003 -> R-003
+[ML Server] OK M-004 -> R-004
 
 [MissionManager] Missões ativas: 4
 [MissionManager] Fila: 6 missões pendentes
 
-[TS Server] 🔌 4 rovers conectados (telemetria ativa)
-[TS Server] 📊 R-001: pos=(23.4, 45.6), bat=92.3%
-[TS Server] 📊 R-002: pos=(15.7, 18.1), bat=88.5%
-[TS Server] 📊 R-003: pos=(8.2, 25.9), bat=95.1%
-[TS Server] 📊 R-004: pos=(12.1, 22.4), bat=90.8%
+[TS Server]  4 rovers conectados (telemetria ativa)
+[TS Server]  R-001: pos=(23.4, 45.6), bat=92.3%
+[TS Server]  R-002: pos=(15.7, 18.1), bat=88.5%
+[TS Server]  R-003: pos=(8.2, 25.9), bat=95.1%
+[TS Server]  R-004: pos=(12.1, 22.4), bat=90.8%
 ```
 
 **Estatísticas:**
@@ -5647,14 +5647,14 @@ tail -f /var/log/rover-R-001.log
 - CPU Nave-Mãe: ~15% (AMD Ryzen 3 4300U, 4 cores)
 - Memória Nave-Mãe: ~85MB
 
-✅ **Escalabilidade validada! Servidor suporta 4 rovers sem degradação.**
+OK **Escalabilidade validada! Servidor suporta 4 rovers sem degradação.**
 
 #### 7.2.3 Teste 3: Perda de Pacotes 35%
 
 **Objetivo:** Validar mecanismos de fiabilidade sob stress.
 
 **Configuração:**
-- **Perda:** 35% nos links Rover ↔ Satélite
+- **Perda:** 35% nos links Rover <-> Satélite
 - **Latência:** 200ms
 - **Rovers:** 2 ativos (R-001, R-002)
 - **Duração:** 20 minutos
@@ -5664,21 +5664,21 @@ tail -f /var/log/rover-R-001.log
 ```
 [R-001] ⏱️ Timeout (tentativa 1/5) - REQUEST_MISSION seq=1
 [R-001] ⏱️ Timeout (tentativa 2/5) - REQUEST_MISSION seq=1
-[R-001] ✅ Missão recebida: M-001  # Sucesso na 3ª tentativa
+[R-001] OK Missão recebida: M-001  # Sucesso na 3ª tentativa
 
-[R-001] → Nave-Mãe | MISSION_UPDATE | seq=2
+[R-001] -> Nave-Mãe | MISSION_UPDATE | seq=2
 [R-001] ⏱️ Timeout (tentativa 1/5)
-[R-001] → Nave-Mãe | MISSION_UPDATE | seq=2  # Retransmissão
-[R-001] ✅ ACK recebido
+[R-001] -> Nave-Mãe | MISSION_UPDATE | seq=2  # Retransmissão
+[R-001] OK ACK recebido
 
-[R-002] → Nave-Mãe | MISSION_UPDATE | seq=3
+[R-002] -> Nave-Mãe | MISSION_UPDATE | seq=3
 [R-002] ⏱️ Timeout (tentativa 1/5)
 [R-002] ⏱️ Timeout (tentativa 2/5)
-[R-002] → Nave-Mãe | MISSION_UPDATE | seq=3  # Retransmissão
-[R-002] ✅ ACK recebido
+[R-002] -> Nave-Mãe | MISSION_UPDATE | seq=3  # Retransmissão
+[R-002] OK ACK recebido
 
-[ML Server] 🔄 Mensagem duplicada - retransmitindo do cache
-[ML Server] ✓ ASSIGNMENT reenviado do cache para R-001
+[ML Server]  Mensagem duplicada - retransmitindo do cache
+[ML Server] OK ASSIGNMENT reenviado do cache para R-001
 ```
 
 **Estatísticas:**
@@ -5701,7 +5701,7 @@ tail -f /var/log/rover-R-001.log
 
 **Análise:**
 
-✅ **Sistema mantém 100% de sucesso apesar de 35% perda!**
+OK **Sistema mantém 100% de sucesso apesar de 35% perda!**
 
 - Retransmissões automáticas compensaram perda
 - Cache de respostas evitou processamento duplicado
@@ -5725,27 +5725,27 @@ tail -f /var/log/rover-R-001.log
 [R-001] ⏱️ Timeout (tentativa 2/5)
 [R-001] ⏱️ Timeout (tentativa 3/5)
 [R-001] ⏱️ Timeout (tentativa 4/5)
-[R-001] ✅ Missão recebida: M-001  # Sucesso na 5ª tentativa
+[R-001] OK Missão recebida: M-001  # Sucesso na 5ª tentativa
 
-[R-001] 📊 Update: 25% completo
+[R-001]  Update: 25% completo
 [R-001] ⏱️ Timeout (tentativa 1/5)
 [R-001] ⏱️ Timeout (tentativa 2/5)
-[R-001] → Nave-Mãe | MISSION_UPDATE | seq=2
-[R-001] ✅ ACK recebido
+[R-001] -> Nave-Mãe | MISSION_UPDATE | seq=2
+[R-001] OK ACK recebido
 
-[R-001] 📊 Update: 50% completo
+[R-001]  Update: 50% completo
 [R-001] ⏱️ Timeout (tentativa 1/5)
 [R-001] ⏱️ Timeout (tentativa 2/5)
 [R-001] ⏱️ Timeout (tentativa 3/5)
 [R-001] ⏱️ Timeout (tentativa 4/5)
 [R-001] ⏱️ Timeout (tentativa 5/5)
-[R-001] ❌ Falha após 5 tentativas
+[R-001] FAIL Falha após 5 tentativas
 
-[R-001] ⚠️ Missão continua apesar de UPDATE perdido
-[R-001] 📊 Update: 75% completo
-[R-001] ✅ ACK recebido (após 2 tentativas)
+[R-001] ️ Missão continua apesar de UPDATE perdido
+[R-001]  Update: 75% completo
+[R-001] OK ACK recebido (após 2 tentativas)
 
-[R-001] ✅ Missão M-001 COMPLETA!
+[R-001] OK Missão M-001 COMPLETA!
 ```
 
 **Estatísticas:**
@@ -5758,9 +5758,9 @@ tail -f /var/log/rover-R-001.log
 
 **Conclusão:**
 
-✅ **Sistema resistente até 50% perda!**
+OK **Sistema resistente até 50% perda!**
 
-⚠️ **Degradação observada:**
+️ **Degradação observada:**
 - Latência média aumentou 3× (~13s RTT)
 - Alguns UPDATEs perdidos, mas missão continua
 - Servidor não recebe updates intermédios, mas COMPLETE chega
@@ -5781,19 +5781,19 @@ tail -f /var/log/rover-R-001.log
 **Resultados:**
 
 ```
-[TS Server] 🔌 R-001 conectado
-[TS Server] 🔌 R-002 conectado
-[TS Server] 🔌 R-003 conectado
-[TS Server] 🔌 R-004 conectado
+[TS Server]  R-001 conectado
+[TS Server]  R-002 conectado
+[TS Server]  R-003 conectado
+[TS Server]  R-004 conectado
 
-[TS Server] 📊 R-001: pos=(10.5, 20.3), vel=2.50, temp=35.2°C, bat=95.0%
-[TS Server] 📊 R-002: pos=(15.7, 18.1), vel=1.80, temp=33.8°C, bat=92.0%
-[TS Server] 📊 R-003: pos=(8.2, 25.9), vel=3.10, temp=37.1°C, bat=88.0%
-[TS Server] 📊 R-004: pos=(12.1, 22.4), vel=2.20, temp=34.5°C, bat=90.0%
+[TS Server]  R-001: pos=(10.5, 20.3), vel=2.50, temp=35.2°C, bat=95.0%
+[TS Server]  R-002: pos=(15.7, 18.1), vel=1.80, temp=33.8°C, bat=92.0%
+[TS Server]  R-003: pos=(8.2, 25.9), vel=3.10, temp=37.1°C, bat=88.0%
+[TS Server]  R-004: pos=(12.1, 22.4), vel=2.20, temp=34.5°C, bat=90.0%
 
 # [30 minutos depois...]
 
-[TS Server] 📊 Estatísticas (30 minutos):
+[TS Server]  Estatísticas (30 minutos):
    R-001: 900 mensagens recebidas (100% expected)
    R-002: 900 mensagens recebidas (100% expected)
    R-003: 900 mensagens recebidas (100% expected)
@@ -5806,7 +5806,7 @@ tail -f /var/log/rover-R-001.log
 
 **Análise:**
 
-✅ **TCP garantiu 100% de entrega apesar de 25% perda!**
+OK **TCP garantiu 100% de entrega apesar de 25% perda!**
 
 - 0 reconexões (TCP manteve conexão mesmo com perda)
 - TCP retransmitiu automaticamente segmentos perdidos
@@ -5845,32 +5845,32 @@ python3 telemetry_server_binary.py
 
 ```
 # Antes da queda:
-[R-001 TS] 📡 Telemetria enviada (seq=142)
-[R-002 TS] 📡 Telemetria enviada (seq=138)
+[R-001 TS]  Telemetria enviada (seq=142)
+[R-002 TS]  Telemetria enviada (seq=138)
 
 # Servidor cai:
 [TS Server] Encerrando...
 
 # Rovers detectam:
-[R-001 TS] 🔌 Conexão perdida - a tentar reconectar...
-[R-001 TS] ❌ Conexão recusada (servidor offline?)
+[R-001 TS]  Conexão perdida - a tentar reconectar...
+[R-001 TS] FAIL Conexão recusada (servidor offline?)
 [aguarda 5s]
-[R-001 TS] ❌ Conexão recusada (servidor offline?)
+[R-001 TS] FAIL Conexão recusada (servidor offline?)
 
-[R-002 TS] 🔌 Conexão perdida - a tentar reconectar...
-[R-002 TS] ❌ Conexão recusada (servidor offline?)
+[R-002 TS]  Conexão perdida - a tentar reconectar...
+[R-002 TS] FAIL Conexão recusada (servidor offline?)
 
 # Servidor volta:
-[TS Server] 🌐 TelemetryStream a ouvir em 0.0.0.0:6000
+[TS Server]  TelemetryStream a ouvir em 0.0.0.0:6000
 
 # Rovers reconectam:
-[R-001 TS] 🔌 A conectar a 10.0.0.1:6000...
-[R-001 TS] ✅ Conectado!
-[R-001 TS] 📡 Telemetria enviada (seq=143)  # Continua de onde parou!
+[R-001 TS]  A conectar a 10.0.0.1:6000...
+[R-001 TS] OK Conectado!
+[R-001 TS]  Telemetria enviada (seq=143)  # Continua de onde parou!
 
-[R-002 TS] 🔌 A conectar a 10.0.0.1:6000...
-[R-002 TS] ✅ Conectado!
-[R-002 TS] 📡 Telemetria enviada (seq=139)
+[R-002 TS]  A conectar a 10.0.0.1:6000...
+[R-002 TS] OK Conectado!
+[R-002 TS]  Telemetria enviada (seq=139)
 ```
 
 **Estatísticas:**
@@ -5880,7 +5880,7 @@ python3 telemetry_server_binary.py
 - Tempo de reconexão: <1 segundo após servidor voltar
 - Telemetria retomada: imediata
 
-✅ **Reconexão automática funcional!**
+OK **Reconexão automática funcional!**
 
 ### 7.4 Testes da API de Observação
 
@@ -5937,7 +5937,7 @@ Percentage of the requests served within a certain time (ms)
 
 **Análise:**
 
-✅ **Performance excelente!**
+OK **Performance excelente!**
 
 - **Throughput:** 121 requests/segundo
 - **Latência P50:** 79ms
@@ -5963,7 +5963,7 @@ ground-control> missions
 
 **Observações:**
 
-✅ **Interface intuitiva e responsiva**
+OK **Interface intuitiva e responsiva**
 - Comandos executam em <100ms
 - Monitor atualiza corretamente cada 2s
 - Barra de progresso visual funcional
@@ -5976,9 +5976,9 @@ ground-control> missions
                     MONITOR: R-001 - 2024-11-04 15:23:45
 ================================================================================
 
-📊 STATUS: IN_MISSION
+ STATUS: IN_MISSION
 
-🎯 MISSÃO ATIVA:
+ MISSÃO ATIVA:
    ID: M-001
    Tipo: CAPTURE_IMAGE
    Progresso: 47.3%
@@ -5986,15 +5986,15 @@ ground-control> missions
    Duração: 600s
    Tempo decorrido: 284s
 
-📡 TELEMETRIA:
+ TELEMETRIA:
    Posição: (23.45, 45.67)
    Velocidade: 2.50 m/s
    Temperatura: 35.8°C
-   Bateria: 🔋 92.3%
+   Bateria:  92.3%
 
-🔌 CONECTIVIDADE:
-   MissionLink: 🟢 Online
-   TelemetryStream: 🟢 Conectado
+ CONECTIVIDADE:
+   MissionLink:  Online
+   TelemetryStream:  Conectado
 
 Próxima atualização em 2s... (Ctrl+C para sair)
 ```
@@ -6028,9 +6028,9 @@ Próxima atualização em 2s... (Ctrl+C para sair)
 
 | Operação | Latência (P50) | Latência (P95) | Latência (P99) |
 |----------|---------------|----------------|----------------|
-| REQUEST → ASSIGNMENT | 520ms | 3.8s | 6.9s |
-| UPDATE → ACK | 480ms | 3.5s | 6.5s |
-| COMPLETE → ACK | 490ms | 3.6s | 6.7s |
+| REQUEST -> ASSIGNMENT | 520ms | 3.8s | 6.9s |
+| UPDATE -> ACK | 480ms | 3.5s | 6.5s |
+| COMPLETE -> ACK | 490ms | 3.6s | 6.7s |
 
 **TelemetryStream (TCP, com 25% perda):**
 
@@ -6058,14 +6058,14 @@ Próxima atualização em 2s... (Ctrl+C para sair)
 **Resultado Observado:**
 
 ```
-[R-001] 🔋 Bateria baixa (28.5%) - a abortar missão
-[R-001] → Nave-Mãe | NACK | seq=7 | reason=INSUFFICIENT_BATTERY
-[ML Server] ← R-001 | NACK | reason=INSUFFICIENT_BATTERY
-[ML Server] 🔋 R-001 libertado (bateria insuficiente)
+[R-001]  Bateria baixa (28.5%) - a abortar missão
+[R-001] -> Nave-Mãe | NACK | seq=7 | reason=INSUFFICIENT_BATTERY
+[ML Server] <- R-001 | NACK | reason=INSUFFICIENT_BATTERY
+[ML Server]  R-001 libertado (bateria insuficiente)
 [MissionManager] M-003 devolvida à fila (rover abortou)
 ```
 
-✅ **Sistema tratou graciosamente o abort!**
+OK **Sistema tratou graciosamente o abort!**
 
 - NACK enviado com razão específica
 - Servidor libertou rover imediatamente
@@ -6085,45 +6085,45 @@ Próxima atualização em 2s... (Ctrl+C para sair)
 [R-001] ⏱️ Timeout (tentativa 3/5)
 [R-001] ⏱️ Timeout (tentativa 4/5)
 [R-001] ⏱️ Timeout (tentativa 5/5)
-[R-001] ❌ Falha após 5 tentativas
+[R-001] FAIL Falha após 5 tentativas
 
-[R-001] ⚠️ Sem comunicação com Nave-Mãe
-[R-001] 📊 Missão continua localmente (progresso 68%)
+[R-001] ️ Sem comunicação com Nave-Mãe
+[R-001]  Missão continua localmente (progresso 68%)
 
 # TelemetryStream também falha:
-[R-001 TS] 🔌 Conexão perdida - a tentar reconectar...
-[R-001 TS] ❌ Timeout ao conectar
+[R-001 TS]  Conexão perdida - a tentar reconectar...
+[R-001 TS] FAIL Timeout ao conectar
 [aguarda 5s]
-[R-001 TS] ❌ Timeout ao conectar
+[R-001 TS] FAIL Timeout ao conectar
 
 # Servidor deteta timeout:
 [ML Server] ⏰ R-001 sem comunicação há 45s (timeout: 60s)
-[ML Server] ⚠️ R-001 considerado offline
+[ML Server] ️ R-001 considerado offline
 
-[TS Server] ❌ R-001 desconectado
-[API] 🔴 R-001 status: OFFLINE
+[TS Server] FAIL R-001 desconectado
+[API]  R-001 status: OFFLINE
 ```
 
 **Comportamento do Sistema:**
 
-✅ **Degradação graceful!**
+OK **Degradação graceful!**
 
 1. Rover continua missão localmente (autonomia)
 2. Servidor marca rover como offline após 60s
 3. API reflete status correto
-4. Ground Control mostra "🔴 Offline"
+4. Ground Control mostra " Offline"
 5. Missão fica "presa" até comunicação voltar
 
 **Recuperação (quando link volta):**
 
 ```
 # Link restaurado:
-[R-001] 🔌 A tentar enviar UPDATE novamente...
-[R-001] ✅ ACK recebido!
-[R-001 TS] ✅ Reconectado!
+[R-001]  A tentar enviar UPDATE novamente...
+[R-001] OK ACK recebido!
+[R-001 TS] OK Reconectado!
 
-[ML Server] 🟢 R-001 voltou online
-[ML Server] 📊 R-001 - M-003: 85%  # Sincroniza estado
+[ML Server]  R-001 voltou online
+[ML Server]  R-001 - M-003: 85%  # Sincroniza estado
 ```
 
 #### 7.6.3 Múltiplos Rovers Pedem Última Missão
@@ -6133,26 +6133,26 @@ Próxima atualização em 2s... (Ctrl+C para sair)
 **Resultado Observado:**
 
 ```
-[ML Server] 📥 REQUEST_MISSION de R-001 (seq=1) t=0.000s
-[ML Server] 📥 REQUEST_MISSION de R-002 (seq=1) t=0.003s
-[ML Server] 📥 REQUEST_MISSION de R-003 (seq=1) t=0.007s
+[ML Server]  REQUEST_MISSION de R-001 (seq=1) t=0.000s
+[ML Server]  REQUEST_MISSION de R-002 (seq=1) t=0.003s
+[ML Server]  REQUEST_MISSION de R-003 (seq=1) t=0.007s
 
-[ML Server] ✅ M-010 → R-001
-[ML Server] ⚠️ Sem missões disponíveis para R-002
-[ML Server] ⚠️ Sem missões disponíveis para R-003
+[ML Server] OK M-010 -> R-001
+[ML Server] ️ Sem missões disponíveis para R-002
+[ML Server] ️ Sem missões disponíveis para R-003
 
-[ML Server] → R-001 | MISSION_ASSIGNMENT | mission=M-010
-[ML Server] → R-002 | NACK | reason=NO_MISSIONS
-[ML Server] → R-003 | NACK | reason=NO_MISSIONS
+[ML Server] -> R-001 | MISSION_ASSIGNMENT | mission=M-010
+[ML Server] -> R-002 | NACK | reason=NO_MISSIONS
+[ML Server] -> R-003 | NACK | reason=NO_MISSIONS
 
-[R-002] ❌ Missão rejeitada: NO_MISSIONS
+[R-002] FAIL Missão rejeitada: NO_MISSIONS
 [R-002] ⏰ Aguardando 10s antes de tentar novamente...
 
-[R-003] ❌ Missão rejeitada: NO_MISSIONS
+[R-003] FAIL Missão rejeitada: NO_MISSIONS
 [R-003] ⏰ Aguardando 10s antes de tentar novamente...
 ```
 
-✅ **Concorrência tratada corretamente!**
+OK **Concorrência tratada corretamente!**
 
 - Primeira requisição (R-001) obteve a missão
 - Segunda e terceira receberam NACK
@@ -6210,47 +6210,47 @@ Após 3 horas de testes intensivos no CORE:
 
 #### 7.8.1 O que Funcionou Bem
 
-✅ **Arquitetura de Protocolos:**
+OK **Arquitetura de Protocolos:**
 - Separação ML (UDP) / TS (TCP) foi acertada
 - Cada protocolo adequado ao seu propósito
 - Reutilização de código (common/) poupou tempo
 
-✅ **Mecanismos de Fiabilidade:**
+OK **Mecanismos de Fiabilidade:**
 - Retransmissões automáticas essenciais
 - Cache de respostas evitou reprocessamento
 - Deteção de duplicados funcionou perfeitamente
 
-✅ **Testing Incremental:**
+OK **Testing Incremental:**
 - Testes locais antes de CORE pouparam debugging complexo
 - Script de teste rápido (60s missions) acelerou desenvolvimento
-- Validação em etapas (1 rover → 4 rovers → stress test)
+- Validação em etapas (1 rover -> 4 rovers -> stress test)
 
-✅ **Integração Completa:**
+OK **Integração Completa:**
 - Sistema como um todo ("batteries included")
 - Startup automatizado facilitou deployment
 - Ground Control CLI útil para debugging
 
 #### 7.8.2 Desafios Enfrentados
 
-⚠️ **Desafio 1: Debugging no CORE**
+️ **Desafio 1: Debugging no CORE**
 
 **Problema:** Logs espalhados por múltiplos nós, difícil de correlacionar.
 
 **Solução:** Adicionámos timestamps sincronizados e rover_id em todas as mensagens de log.
 
-⚠️ **Desafio 2: Timeouts Adaptativos**
+️ **Desafio 2: Timeouts Adaptativos**
 
 **Problema:** Timeout fixo de 3s causava falsos positivos com latência variável.
 
 **Solução Tentada:** Timeout adaptativo baseado em RTT médio. **Rejeitada** por adicionar complexidade sem benefício real (3s fixo funcionou bem).
 
-⚠️ **Desafio 3: Ordem de Inicialização**
+️ **Desafio 3: Ordem de Inicialização**
 
 **Problema:** Rovers iniciavam antes de servidor, resultando em falha de conexão inicial.
 
 **Solução:** Adicionámos `sleep 5` nos scripts de init dos rovers.
 
-⚠️ **Desafio 4: Múltiplos Timeouts Consecutivos**
+️ **Desafio 4: Múltiplos Timeouts Consecutivos**
 
 **Problema:** Durante testes com 4 rovers simultâneos, observámos 3-4 timeouts consecutivos (cada de 3s) antes de obter resposta, mesmo com taxas de perda de pacotes de 5-35%.
 
@@ -6293,41 +6293,41 @@ Após 3 horas de testes intensivos no CORE:
 
 Ao longo deste projeto desenvolvemos com sucesso um sistema completo de comunicação entre Nave-Mãe e Rovers, cumprindo todos os requisitos obrigatórios do enunciado:
 
-✅ **Fase 1 - Ambiente e Topologia (100%)**
+OK **Fase 1 - Ambiente e Topologia (100%)**
 - Topologia CORE com 4 rovers, 4 satélites, 1 switch, 1 nave-mãe
 - Degradação de rede realista (perda 5-25%, latência 50-200ms)
 - Scripts de inicialização automatizados
 - Configuração documentada e reproduzível
 
-✅ **Fase 2 - Design de Protocolos (100%)**
+OK **Fase 2 - Design de Protocolos (100%)**
 - **MissionLink (UDP):** Protocolo binário com 6 tipos de mensagem
 - **TelemetryStream (TCP):** Streaming contínuo de telemetria
 - Formato binário eficiente (75% mais compacto que JSON)
 - Checksums CRC32 para integridade
 - Documentação completa com diagramas de sequência
 
-✅ **Fase 3 - Implementação MissionLink (100%)**
+OK **Fase 3 - Implementação MissionLink (100%)**
 - Servidor UDP multi-rover (~450 linhas)
 - Cliente UDP com RoverSimulator (~450 linhas)
 - Módulo comum reutilizável (~600 linhas)
 - 5 mecanismos de fiabilidade implementados
 - Testes validados: 100% sucesso até 50% perda de pacotes
 
-✅ **Fase 4 - Implementação TelemetryStream (100%)**
+OK **Fase 4 - Implementação TelemetryStream (100%)**
 - Servidor TCP multi-threaded (~450 linhas)
 - Cliente TCP com reconexão automática (~350 linhas)
 - Streaming contínuo (1 msg/2s por rover)
 - Buffer circular (100 registos por rover)
 - Testes validados: 0 perdas com TCP, reconexão <1s
 
-✅ **Fase 5 - API e Ground Control (100%)**
+OK **Fase 5 - API e Ground Control (100%)**
 - API HTTP REST com 4 endpoints (~600 linhas)
 - Ground Control CLI (~300 linhas)
 - Monitorização em tempo real
 - Performance: 121 req/s, latência P95 < 130ms
 - Interface intuitiva e funcional
 
-✅ **Fase 6 - Integração CORE (100%)**
+OK **Fase 6 - Integração CORE (100%)**
 - 48 missões executadas com **100% sucesso**
 - 4 rovers operando simultaneamente
 - Sistema resistente a 50% perda de pacotes
@@ -6552,7 +6552,7 @@ Este sistema, com as devidas adaptações, poderia ser aplicado em:
 
 | Aplicação | Modificação Principal | Estimativa |
 |-----------|----------------------|-----------|
-| Mars Rover | Latência >5min → store-and-forward | 2 semanas |
+| Mars Rover | Latência >5min -> store-and-forward | 2 semanas |
 | Drones | Adicionar controlo de voo | 4 semanas |
 | Underwater | Protocolo acústico em vez de RF | 8 semanas |
 | Industrial | Safety-critical messaging (MQTT-SN) | 3 semanas |
@@ -6591,7 +6591,7 @@ Estamos confiantes que este sistema, com as melhorias sugeridas, poderia ser usa
 
 [2] Postel, J. (1981). **Transmission Control Protocol (TCP)**. RFC 793, Internet Engineering Task Force. Disponível em: https://www.rfc-editor.org/rfc/rfc793
 
-[3] Fielding, R., et al. (1999). **Hypertext Transfer Protocol – HTTP/1.1**. RFC 2616, Internet Engineering Task Force. Disponível em: https://www.rfc-editor.org/rfc/rfc2616
+[3] Fielding, R., et al. (1999). **Hypertext Transfer Protocol - HTTP/1.1**. RFC 2616, Internet Engineering Task Force. Disponível em: https://www.rfc-editor.org/rfc/rfc2616
 
 [4] Deutsch, P. (1996). **DEFLATE Compressed Data Format Specification**. RFC 1951, Internet Engineering Task Force.
 
@@ -6687,39 +6687,39 @@ Estamos confiantes que este sistema, com as melhorias sugeridas, poderia ser usa
 
 ```
 CC-TP2/
-├── nave-mae/
-│   ├── ml_Server_binary.py          (450 linhas)
-│   ├── telemetry_server_binary.py   (450 linhas)
-│   ├── api_server.py                (600 linhas)
-│   ├── mission_manager.py           (300 linhas)
-│   └── nave_mae_main.py             (150 linhas)
-├── rover/
-│   ├── ml_Client_binary.py          (450 linhas)
-│   ├── telemetry_client_binary.py   (350 linhas)
-│   ├── rover_simulator.py           (200 linhas)
-│   └── rover_main.py                (100 linhas)
-├── common/
-│   ├── constants.py                 (100 linhas)
-│   ├── header.py                    (80 linhas)
-│   ├── encoding.py                  (250 linhas)
-│   ├── decoding.py                  (200 linhas)
-│   ├── telemetry.py                 (50 linhas)
-│   └── __init__.py                  (10 linhas)
-├── ground-control/
-│   └── ground_control.py            (300 linhas)
-├── core-config/
-│   ├── topology.xml                 (Topologia CORE)
-│   ├── nave-mae-init.sh             (Script init)
-│   └── rover-init.sh                (Script init)
-├── tests/
-│   ├── run_full_test.sh             (140 linhas)
-│   ├── test_protocol_encoding.py    (200 linhas)
-│   └── test_mission_flow.py         (150 linhas)
-├── docs/
-│   ├── RELATORIO_FINAL.md           (ESTE FICHEIRO)
-│   ├── GUIA_UTILIZACAO.md           (Guia prático)
-│   └── README.md                    (Overview)
-└── requirements.txt                 (Dependências Python)
+├-- nave-mae/
+|   ├-- ml_Server_binary.py          (450 linhas)
+|   ├-- telemetry_server_binary.py   (450 linhas)
+|   ├-- api_server.py                (600 linhas)
+|   ├-- mission_manager.py           (300 linhas)
+|   --- nave_mae_main.py             (150 linhas)
+├-- rover/
+|   ├-- ml_Client_binary.py          (450 linhas)
+|   ├-- telemetry_client_binary.py   (350 linhas)
+|   ├-- rover_simulator.py           (200 linhas)
+|   --- rover_main.py                (100 linhas)
+├-- common/
+|   ├-- constants.py                 (100 linhas)
+|   ├-- header.py                    (80 linhas)
+|   ├-- encoding.py                  (250 linhas)
+|   ├-- decoding.py                  (200 linhas)
+|   ├-- telemetry.py                 (50 linhas)
+|   --- __init__.py                  (10 linhas)
+├-- ground-control/
+|   --- ground_control.py            (300 linhas)
+├-- core-config/
+|   ├-- topology.xml                 (Topologia CORE)
+|   ├-- nave-mae-init.sh             (Script init)
+|   --- rover-init.sh                (Script init)
+├-- tests/
+|   ├-- run_full_test.sh             (140 linhas)
+|   ├-- test_protocol_encoding.py    (200 linhas)
+|   --- test_mission_flow.py         (150 linhas)
+├-- docs/
+|   ├-- RELATORIO_FINAL.md           (ESTE FICHEIRO)
+|   ├-- GUIA_UTILIZACAO.md           (Guia prático)
+|   --- README.md                    (Overview)
+--- requirements.txt                 (Dependências Python)
 
 Total: ~4500 linhas de código Python (excluindo comentários e linhas vazias)
 ```
@@ -6763,10 +6763,10 @@ tc qdisc del dev wlan0 root
 **Estrutura Geral:**
 
 ```
-┌────────────────┬────────────────┬────────────────┬────────────────┐
-│     Header     │   Rover ID     │    Payload     │   Checksum     │
-│    (8 bytes)   │   (16 bytes)   │   (variável)   │   (4 bytes)    │
-└────────────────┴────────────────┴────────────────┴────────────────┘
+-----------------┬----------------┬----------------┬-----------------
+|     Header     |   Rover ID     |    Payload     |   Checksum     |
+|    (8 bytes)   |   (16 bytes)   |   (variável)   |   (4 bytes)    |
+-----------------┴----------------┴----------------┴-----------------
 
 Header:
   - type (1 byte): Tipo de mensagem (0x11-0x31)

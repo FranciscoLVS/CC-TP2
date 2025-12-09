@@ -16,9 +16,9 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-echo "════════════════════════════════════════════════════════════════"
-echo "  🚀 DEPLOY CÓDIGO PARA CORE"
-echo "════════════════════════════════════════════════════════════════"
+echo "================================================================"
+echo "  DEPLOY CODIGO PARA CORE"
+echo "================================================================"
 echo ""
 
 # Diretório atual
@@ -44,14 +44,14 @@ echo -e "${YELLOW}[3/3]${NC} Verificando estrutura..."
 ls -la "$DEST_DIR"
 
 echo ""
-echo -e "${GREEN}✓ Deploy concluído!${NC}"
+echo -e "${GREEN}Deploy concluido!${NC}"
 echo ""
 echo "Código disponível em: $DEST_DIR"
 echo ""
 echo "Próximos passos no CORE:"
 echo "  1. Abrir CORE: sudo core-gui"
 echo "  2. Carregar topologia: core-config/topologia.imn"
-echo "  3. Clicar 'Start' (▶️)"
+echo "  3. Clicar 'Start'"
 echo "  4. Em cada nó, o código está em /tmp/cc-trabalho"
 echo ""
 echo "Comandos nos nós:"
@@ -59,4 +59,4 @@ echo "  Nave-Mãe:  cd /tmp/cc-trabalho/nave-mae && python3 start_all_servers.py
 echo "  Rover:     cd /tmp/cc-trabalho/rover && python3 ml_Client_binary.py R-001 10.0.10.20 5000 6000"
 echo "  GC:        cd /tmp/cc-trabalho/ground-control && python3 gc_client_http.py --status"
 echo ""
-echo "════════════════════════════════════════════════════════════════"
+echo "================================================================"

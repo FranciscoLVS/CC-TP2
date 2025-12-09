@@ -65,11 +65,10 @@ class TelemetryClient:
             self.socket.settimeout(5.0)  # Timeout de 5 segundos
             self.socket.connect((self.nave_host, self.nave_port))
             self.connected = True
-            print(f"[{self.rover_sim.rover_id}] 📡 TelemetryStream conectado: "
-                  f"{self.nave_host}:{self.nave_port} (BINÁRIO)")
+            print(f"[{self.rover_sim.rover_id}] TelemetryStream conectado: {self.nave_host}:{self.nave_port} (BINARIO)")
             return True
         except Exception as e:
-            print(f"[{self.rover_sim.rover_id}] ⚠️ Erro ao conectar TelemetryStream: {e}")
+            print(f"[{self.rover_sim.rover_id}] Erro ao conectar TelemetryStream: {e}")
             self.connected = False
             return False
     
@@ -125,27 +124,26 @@ class TelemetryClient:
             return True
         
         except BrokenPipeError:
-            print(f"[{self.rover_sim.rover_id}] 🔌 Conexão TelemetryStream perdida (broken pipe)")
+            print(f"[{self.rover_sim.rover_id}] Conexão TelemetryStream perdida (broken pipe)")
             self.connected = False
             return False
         except ConnectionResetError:
-            print(f"[{self.rover_sim.rover_id}] 🔌 Conexão TelemetryStream resetada")
+            print(f"[{self.rover_sim.rover_id}] Conexão TelemetryStream resetada")
             self.connected = False
             return False
         except Exception as e:
-            print(f"[{self.rover_sim.rover_id}] ⚠️ Erro ao enviar telemetria: {e}")
+            print(f"[{self.rover_sim.rover_id}] Erro ao enviar telemetria: {e}")
             self.stats["errors"] += 1
             return False
     
     def run_loop(self):
         """Loop principal de envio de telemetria (executa em thread)"""
-        print(f"[{self.rover_sim.rover_id}] 🚀 TelemetryStream thread iniciada "
-              f"(intervalo: {self.interval}s, protocolo: BINÁRIO)")
+          print(f"[{self.rover_sim.rover_id}] TelemetryStream thread iniciada (intervalo: {self.interval}s, protocolo: BINARIO)")
 
         while self.running:
             if not self.connected:
                 # Tentar (re)conectar se não estivermos conectados
-                print(f"[{self.rover_sim.rover_id}] 🔄 Tentando conectar ao TelemetryStream...")
+                print(f"[{self.rover_sim.rover_id}] Tentando conectar ao TelemetryStream...")
                 self.connect()
                 
                 if not self.connected:
@@ -160,7 +158,7 @@ class TelemetryClient:
                 # Se o envio falhou, a conexão provavelmente foi perdida.
                 # O estado `self.connected` já foi atualizado para False dentro de `send_telemetry`.
                 # O loop tratará da reconexão na próxima iteração.
-                print(f"[{self.rover_sim.rover_id}] 🔌 Conexão perdida. Tentando reconectar na próxima iteração.")
+                print(f"[{self.rover_sim.rover_id}] Conexão perdida. Tentando reconectar na próxima iteracao.")
             
             # Aguardar intervalo antes do próximo envio
             time.sleep(self.interval)
@@ -173,7 +171,7 @@ class TelemetryClient:
             bool: True se a thread foi iniciada
         """
         if self.running:
-            print(f"[{self.rover_sim.rover_id}] ⚠️ TelemetryStream já está ativo")
+            print(f"[{self.rover_sim.rover_id}] TelemetryStream já está ativo")
             return True
         
         # Apenas inicia a thread. A thread tratará da conexão.
@@ -188,7 +186,7 @@ class TelemetryClient:
         if not self.running:
             return
         
-        print(f"[{self.rover_sim.rover_id}] 🛑 Encerrando TelemetryStream...")
+        print(f"[{self.rover_sim.rover_id}] Encerrando TelemetryStream...")
         self.running = False
         self.connected = False
         
@@ -203,7 +201,7 @@ class TelemetryClient:
             except:
                 pass
         
-        print(f"[{self.rover_sim.rover_id}] ✓ TelemetryStream encerrado")
+        print(f"[{self.rover_sim.rover_id}] TelemetryStream encerrado")
     
     def get_stats(self):
         """Obter estatísticas do cliente"""

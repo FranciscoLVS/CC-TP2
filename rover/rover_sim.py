@@ -61,10 +61,7 @@ class RoverSimulator:
         self.mission_start_time = None
         self.mission_progress = 0  # 0-100%
         
-        print(f"[{self.rover_id}] Simulador inicializado")
-        print(f"[{self.rover_id}] Bateria: {self.battery:.1f}%")
-        print(f"[{self.rover_id}] Posição: ({self.position[0]:.1f}, {self.position[1]:.1f})")
-        print(f"[{self.rover_id}] Status: {self.status}")
+        print(f"[{self.rover_id}] Simulador iniciado | bat={self.battery:.1f}% pos=({self.position[0]:.1f},{self.position[1]:.1f}) status={self.status}")
     
     def start_mission(self, mission):
         """
@@ -78,7 +75,7 @@ class RoverSimulator:
             antes de aceitar a missão. Este método assume que a bateria é suficiente.
         """
         if self.status != "IDLE" and self.status != "WAITING_MISSION":
-            print(f"[{self.rover_id}] ⚠️ Não pode iniciar missão - status={self.status}")
+            print(f"[{self.rover_id}] Não pode iniciar missão - status={self.status}")
             return False
         
         self.current_mission = mission
@@ -92,10 +89,7 @@ class RoverSimulator:
         target_y = (area["y1"] + area["y2"]) / 2
         self.target_position = [target_x, target_y]
         
-        print(f"\n[{self.rover_id}] 🚀 Missão iniciada: {mission['mission_id']}")
-        print(f"[{self.rover_id}] Tipo: {mission['type']}")
-        print(f"[{self.rover_id}] Duração: {mission['duration']}s")
-        print(f"[{self.rover_id}] Alvo: ({target_x:.1f}, {target_y:.1f})")
+        print(f"[{self.rover_id}] START id={mission['mission_id']} type={mission['type']} dur={mission['duration']}s alvo=({target_x:.1f},{target_y:.1f})")
         
         return True
     
@@ -129,8 +123,8 @@ class RoverSimulator:
         
         # 4. Verificar bateria crítica (proteção redundante - não deve acontecer)
         if self.battery <= 0:
-            print(f"\n[{self.rover_id}] ⚠️ BATERIA ESGOTADA: {self.battery:.1f}%")
-            print(f"[{self.rover_id}] ❌ ERRO: Missão aceita sem bateria suficiente!")
+            print(f"\n[{self.rover_id}] BATERIA ESGOTADA: {self.battery:.1f}%")
+            print(f"[{self.rover_id}] ERRO: Missão aceita sem bateria suficiente")
             self.status = "ERROR"
             return False
         
@@ -215,7 +209,7 @@ class RoverSimulator:
         self.current_velocity = 0.0  # Parado ao completar missão
         # Temperatura começa a arrefecer gradualmente (será atualizada no próximo ciclo)
         
-        print(f"[{self.rover_id}] Status: {self.status} - pode pedir nova missão")
+        # Silenciar mudança de status aqui (cliente reporta conclusão)
         
         return mission_data
     
@@ -245,8 +239,7 @@ class RoverSimulator:
         if self.battery >= 100.0:
             self.battery = 100.0
             self.status = "IDLE"
-            print(f"\n[{self.rover_id}] 🔋 Bateria completa: {self.battery:.1f}%")
-            print(f"[{self.rover_id}] Status: {self.status}")
+            # Silenciar logs de bateria completa (cliente reporta)
             return False
         
         return True
@@ -299,7 +292,7 @@ class RoverSimulator:
     def print_status(self):
         """Imprimir status atual do rover"""
         print(f"\n{'='*60}")
-        print(f"🤖 ROVER {self.rover_id} STATUS")
+        print(f"ROVER {self.rover_id} STATUS")
         print(f"{'='*60}")
         print(f"Status:          {self.status}")
         print(f"Bateria:         {self.battery:.1f}%")

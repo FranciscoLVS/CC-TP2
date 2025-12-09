@@ -60,14 +60,7 @@ class TelemetryServer:
             self.running = True
             self.stats["start_time"] = time.time()
             
-            print("="*70)
-            print("📡 TELEMETRYSTREAM SERVER ATIVO (TCP BINÁRIO)")
-            print("="*70)
-            print(f"Bind: {self.host}:{self.port} (TCP)")
-            print(f"Encoding: Binário + CRC32")
-            print(f"Aguardando conexões de rovers...")
-            print("="*70)
-            print()
+            print(f"[TelemetryServer] TCP ativo em {self.host}:{self.port} | aguardando conexões")
             
             # Loop principal - aceitar conexões
             while self.running:
@@ -85,10 +78,10 @@ class TelemetryServer:
                     
                 except Exception as e:
                     if self.running:
-                        print(f"[TelemetryServer] ⚠️ Erro ao aceitar conexão: {e}")
+                        print(f"[TelemetryServer] Erro ao aceitar conexão: {e}")
         
         except Exception as e:
-            print(f"[TelemetryServer] ❌ Erro ao iniciar servidor: {e}")
+            print(f"[TelemetryServer] Erro ao iniciar servidor: {e}")
             raise
     
     def handle_client(self, client_socket, address):
@@ -144,7 +137,7 @@ class TelemetryServer:
                             
                             rover_id = telemetry.get("rover_id")
                             if not rover_id:
-                                print(f"[TelemetryServer] ⚠️ Telemetria sem rover_id: {list(telemetry.keys())[:5]}")
+                                print(f"[TelemetryServer] Telemetria sem rover_id: {list(telemetry.keys())[:5]}")
                                 continue
                             
                             # Armazenar telemetria
@@ -161,32 +154,23 @@ class TelemetryServer:
                             velocity = telemetry.get("velocity", 0)
                             temperature = telemetry.get("temperature", 0)
                             
-                            # Se em missão, mostrar progresso
-                            if "mission" in telemetry and telemetry["mission"]:
-                                mission = telemetry["mission"]
-                                print(f"[TELEMETRIA] {rover_id} | {status} | "
-                                      f"{mission['mission_id']} ({mission['progress']:.0f}%) | "
-                                      f"Bat: {battery:.1f}% | Vel: {velocity:.2f} m/s | Temp: {temperature:.1f}°C | "
-                                      f"Pos: ({pos.get('x', 0):.1f}, {pos.get('y', 0):.1f})")
-                            else:
-                                print(f"[TELEMETRIA] {rover_id} | {status} | "
-                                      f"Bat: {battery:.1f}% | Vel: {velocity:.2f} m/s | Temp: {temperature:.1f}°C | "
-                                      f"Pos: ({pos.get('x', 0):.1f}, {pos.get('y', 0):.1f})")
+                            # Silenciar logs de telemetria periódica para reduzir verbosidade
+                            pass
                         else:
-                            print(f"[TelemetryServer] ⚠️ Tipo de mensagem inesperado: {message['type']}")
+                            print(f"[TelemetryServer] Tipo de mensagem inesperado: {message['type']}")
                     
                     except ValueError as e:
-                        print(f"[TelemetryServer] ⚠️ Erro ao decodificar pacote: {e}")
+                        print(f"[TelemetryServer] Erro ao decodificar pacote: {e}")
                         # Descartar header inválido
                         buffer = buffer[1:]
                     except Exception as e:
-                        print(f"[TelemetryServer] ⚠️ Erro ao processar telemetria: {e}")
+                        print(f"[TelemetryServer] Erro ao processar telemetria: {e}")
                         break
         
         except ConnectionResetError:
-            print(f"[TelemetryServer] 🔌 Conexão resetada por {rover_id or address}")
+            print(f"[TelemetryServer] Conexão resetada por {rover_id or address}")
         except Exception as e:
-            print(f"[TelemetryServer] ⚠️ Erro no cliente {rover_id or address}: {e}")
+            print(f"[TelemetryServer] Erro no cliente {rover_id or address}: {e}")
         finally:
             # Limpar recursos
             if rover_id:
@@ -194,7 +178,7 @@ class TelemetryServer:
                     if rover_id in self.rover_connections:
                         del self.rover_connections[rover_id]
                     self.stats["rovers_connected"] = len(self.rover_connections)
-                print(f"[TelemetryServer] 👋 {rover_id} desconectado")
+                print(f"[TelemetryServer] {rover_id} desconectado")
             
             try:
                 client_socket.close()
@@ -234,7 +218,7 @@ class TelemetryServer:
     
     def stop(self):
         """Parar servidor"""
-        print("\n[TelemetryServer] 🛑 Encerrando servidor...")
+        print("\n[TelemetryServer] Encerrando servidor...")
         self.running = False
         
         # Fechar todas as conexões de rovers
@@ -253,4 +237,4 @@ class TelemetryServer:
             except:
                 pass
         
-        print("[TelemetryServer] ✓ Servidor encerrado")
+        print("[TelemetryServer] Servidor encerrado")

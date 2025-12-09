@@ -1,8 +1,8 @@
-# 🚀 Guia de Utilização - Sistema Rover-Nave
+#  Guia de Utilização - Sistema Rover-Nave
 
 **CC TP2 - Comunicações por Computador**
 
-## 📋 Índice
+##  Índice
 
 1. [Instalação](#1-instalação)
 2. [Como Executar](#2-como-executar)
@@ -65,7 +65,7 @@ python3 gc_client_http.py --host 127.0.0.1 --missions   # Missões
 
 ```bash
 core-gui
-# File → Open → core-config/CC_TP2.imn
+# File -> Open -> core-config/CC_TP2.imn
 # Clicar "Start"
 ```
 
@@ -95,18 +95,18 @@ python3 gc_client_http.py --host 10.0.5.21 --status
 ### MissionLink (UDP)
 
 **O que observar:**
-- ✅ Pedido e atribuição de missões
-- ✅ Updates de progresso (33%, 66%, 100%)
-- ✅ Retransmissões em caso de timeout
-- ✅ ACK/NACK e números de sequência
-- ✅ Detecção de duplicados
+- OK Pedido e atribuição de missões
+- OK Updates de progresso (33%, 66%, 100%)
+- OK Retransmissões em caso de timeout
+- OK ACK/NACK e números de sequência
+- OK Detecção de duplicados
 
 ### TelemetryStream (TCP)
 
 **O que observar:**
-- ✅ Telemetria periódica (a cada 2s)
-- ✅ Campos: bateria, posição, velocidade, temperatura
-- ✅ Auto-reconnect se conexão cair
+- OK Telemetria periódica (a cada 2s)
+- OK Campos: bateria, posição, velocidade, temperatura
+- OK Auto-reconnect se conexão cair
 
 ### API de Observação (HTTP)
 
@@ -124,9 +124,9 @@ python3 gc_client_http.py --host 10.0.5.21 --status
 - Jitter: 15-20ms
 
 **Verificar:**
-- ✅ Retransmissões automáticas
-- ✅ Taxa de sucesso 100% (mesmo com perda)
-- ✅ Duplicados detectados e ignorados
+- OK Retransmissões automáticas
+- OK Taxa de sucesso 100% (mesmo com perda)
+- OK Duplicados detectados e ignorados
 
 ### Gestão de Bateria
 
@@ -191,7 +191,7 @@ sudo sysctl -w net.ipv4.ip_forward=1
 
 ---
 
-## 📚 Referências
+##  Referências
 
 - **RELATORIO_FINAL.md** - Relatório técnico completo
 - **README.md** - Visão geral e estrutura

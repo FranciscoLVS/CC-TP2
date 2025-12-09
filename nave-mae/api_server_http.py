@@ -68,7 +68,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 self._send_error_json(f"Endpoint not found: {path}", 404)
         
         except Exception as e:
-            print(f"[API] ❌ Erro ao processar {path}: {e}")
+            print(f"[API] Erro ao processar {path}: {e}")
             self._send_error_json(str(e), 500)
     
     def handle_status(self):
@@ -288,7 +288,7 @@ class APIServer:
         self.server.start_time = self.start_time
         self.server.requests_served = self.requests_served
         
-        print(f"[API] ✓ HTTP REST Server inicializado em {host}:{port}")
+        print(f"[API] HTTP REST Server inicializado em {host}:{port}")
     
     def start(self):
         """Iniciar servidor em thread separada"""
@@ -300,7 +300,7 @@ class APIServer:
     def stop(self):
         """Parar servidor HTTP"""
         if self.running:
-            print("[API] 🛑 Encerrando servidor HTTP...")
+            print("[API] Encerrando servidor HTTP...")
             self.running = False
             try:
                 self.server.shutdown()
@@ -309,12 +309,12 @@ class APIServer:
                 pass
             if self.thread and self.thread.is_alive():
                 self.thread.join(timeout=2.0)
-            print("[API] ✓ Servidor HTTP encerrado")
+            print("[API] Servidor HTTP encerrado")
     
     def run(self):
         """Iniciar servidor HTTP"""
         print("\n" + "=" * 70)
-        print("🌐 API OBSERVATION SERVER ATIVO (HTTP REST + JSON)")
+        print("API OBSERVATION SERVER ATIVO (HTTP REST + JSON)")
         print("=" * 70)
         print(f"Bind: {self.host}:{self.port} (HTTP)")
         print(f"Endpoints disponíveis:")
@@ -324,20 +324,20 @@ class APIServer:
         print(f"  GET /missions            - Missões (fila, ativas, completas)")
         print("=" * 70)
         print()
-        print("[API] 👂 A aguardar requisições HTTP...\n")
+        print("[API] A aguardar requisições HTTP...\n")
         
         try:
             # serve_forever() bloqueia até shutdown() ser chamado de outra thread
             self.server.serve_forever()
         except Exception as e:
-            print(f"[API] ❌ Erro no servidor: {e}")
+            print(f"[API] Erro no servidor: {e}")
         finally:
-            print("[API] 🔴 Thread do servidor terminou")
+            print("[API] Thread do servidor terminou")
 
 
 if __name__ == "__main__":
     # Teste standalone
-    print("⚠️  Modo standalone - sem MissionLink/TelemetryStream")
+    print("Modo standalone - sem MissionLink/TelemetryStream")
     print("    Use start_all_servers.py para integração completa\n")
     
     server = APIServer()

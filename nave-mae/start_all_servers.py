@@ -114,33 +114,18 @@ def setup_logging(log_file):
 # ========================
 
 def print_banner():
-    """Mostrar banner inicial"""
-    print(f"\n{Colors.BOLD}{Colors.CYAN}{'=' * 70}{Colors.RESET}")
-    print(f"{Colors.BOLD}{Colors.CYAN}🚀 MARS ROVER SYSTEM - COMPLETE STACK{Colors.RESET}")
-    print(f"{Colors.BOLD}{Colors.CYAN}{'=' * 70}{Colors.RESET}")
-    print(f"{Colors.GREEN}MissionLink Server (UDP):{Colors.RESET}    {ML_HOST}:{ML_PORT}")
-    print(f"{Colors.BLUE}TelemetryStream Server (TCP):{Colors.RESET} {TS_HOST}:{TS_PORT}")
-    print(f"{Colors.MAGENTA}API Observation Server (TCP):{Colors.RESET} {API_HOST}:{API_PORT}")
-    print(f"{Colors.BOLD}{Colors.CYAN}{'=' * 70}{Colors.RESET}\n")
+    """Mostrar banner inicial (conciso, sem emojis)"""
+    print(f"MARS ROVER STACK | ML UDP {ML_HOST}:{ML_PORT} | TS TCP {TS_HOST}:{TS_PORT} | API {API_HOST}:{API_PORT}")
 
 
 def print_instructions():
-    """Mostrar instruções de uso"""
-    print(f"\n{Colors.BOLD}{Colors.YELLOW}📋 INSTRUÇÕES:{Colors.RESET}")
-    print(f"{Colors.YELLOW}{'─' * 70}{Colors.RESET}")
-    print(f"  {Colors.GREEN}1.{Colors.RESET} Servidores iniciados - aguardando conexões...")
-    print(f"  {Colors.GREEN}2.{Colors.RESET} Execute o rover em outro terminal (localhost):")
-    print(f"     {Colors.CYAN}python3 rover/ml_Client_binary.py R-001 127.0.0.1 5000 6000{Colors.RESET}")
-    print(f"  {Colors.GREEN} {Colors.RESET} Ou no CORE (ajustar IP para 10.0.10.20):")
-    print(f"     {Colors.CYAN}python3 rover/ml_Client_binary.py R-001 10.0.10.20 5000 6000{Colors.RESET}")
-    print(f"  {Colors.GREEN}3.{Colors.RESET} Consulte status via Ground Control (localhost):")
-    print(f"     {Colors.CYAN}python3 ground-control/gc_client_http.py --rovers{Colors.RESET}")
-    print(f"     {Colors.CYAN}python3 ground-control/gc_client_http.py --telemetry R-001{Colors.RESET}")
-    print(f"     {Colors.CYAN}python3 ground-control/gc_client_http.py --status{Colors.RESET}")
-    print(f"  {Colors.GREEN} {Colors.RESET} No CORE (especificar --host):")
-    print(f"     {Colors.CYAN}python3 ground-control/gc_client_http.py --host 10.0.5.21 --status{Colors.RESET}")
-    print(f"  {Colors.RED}4.{Colors.RESET} Pressione {Colors.BOLD}Ctrl+C{Colors.RESET} para parar todos os servidores")
-    print(f"{Colors.YELLOW}{'─' * 70}{Colors.RESET}\n")
+    """Mostrar instruções de uso (concisas)"""
+    print("Servidores iniciados. Exemplos:")
+    print("  Rover (localhost): python3 rover/ml_Client_binary.py R-001 127.0.0.1 5000 6000")
+    print("  Rover (CORE):      python3 rover/ml_Client_binary.py R-001 10.0.10.20 5000 6000")
+    print("  GC status:         python3 ground-control/gc_client_http.py --status")
+    print("  GC status (CORE):  python3 ground-control/gc_client_http.py --host 10.0.5.21 --status")
+    print("Interrompa com Ctrl+C para encerrar.")
 
 
 # ========================
@@ -157,7 +142,7 @@ def run_ml_server(ml_server):
     try:
         ml_server.run()
     except Exception as e:
-        print(f"{Colors.RED}[ML Server] ❌ Erro fatal: {e}{Colors.RESET}")
+        print(f"[ML Server] Erro fatal: {e}")
 
 
 def run_ts_server(ts_server):
@@ -170,7 +155,7 @@ def run_ts_server(ts_server):
     try:
         ts_server.start()
     except Exception as e:
-        print(f"{Colors.BLUE}[TS Server] ❌ Erro fatal: {e}{Colors.RESET}")
+        print(f"[TS Server] Erro fatal: {e}")
 
 
 def run_api_server(api_server):
@@ -183,7 +168,7 @@ def run_api_server(api_server):
     try:
         api_server.run()
     except Exception as e:
-        print(f"{Colors.MAGENTA}[API Server] ❌ Erro fatal: {e}{Colors.RESET}")
+        print(f"[API Server] Erro fatal: {e}")
 
 
 # ========================
@@ -203,20 +188,20 @@ def main():
     # =================================
     
     # Criar instâncias dos servidores
-    print(f"{Colors.BOLD}🔧 Inicializando servidores...{Colors.RESET}\n")
+    print("Inicializando servidores...")
     
     ml_server = MissionLinkServer(
         host=ML_HOST,
         port=ML_PORT,
         auto_generate_missions=AUTO_GENERATE_MISSIONS
     )
-    print(f"{Colors.GREEN}✓ MissionLink Server criado{Colors.RESET}")
+    print("MissionLink Server criado")
     
     ts_server = TelemetryServer(
         host=TS_HOST,
         port=TS_PORT
     )
-    print(f"{Colors.BLUE}✓ TelemetryStream Server criado{Colors.RESET}")
+    print("TelemetryStream Server criado")
     
     api_server = APIServer(
         host=API_HOST,
@@ -224,10 +209,10 @@ def main():
         ml_server=ml_server,
         ts_server=ts_server
     )
-    print(f"{Colors.MAGENTA}✓ API Observation Server criado{Colors.RESET}")
+    print("API Observation Server criado")
     
     # Criar threads
-    print(f"\n{Colors.BOLD}🚀 Iniciando threads dos servidores...{Colors.RESET}\n")
+    print("Iniciando threads dos servidores...")
     
     ml_thread = threading.Thread(target=run_ml_server, args=(ml_server,), daemon=False)
     ts_thread = threading.Thread(target=run_ts_server, args=(ts_server,), daemon=False)
@@ -251,16 +236,15 @@ def main():
     
     # Configurar handler para Ctrl+C
     def signal_handler(sig, frame):
-        print(f"\n\n{Colors.YELLOW}⚠️  Sinal de interrupção recebido{Colors.RESET}")
-        print(f"{Colors.BOLD}🛑 Encerrando todos os servidores...{Colors.RESET}\n")
+        print("Interrupção recebida. Encerrando todos os servidores...")
         
         # Parar servidores
         ml_server.running = False
         ts_server.stop()
         api_server.stop()
         
-        print(f"{Colors.GREEN}✓ Todos os servidores encerrados{Colors.RESET}")
-        print(f"{Colors.BOLD}👋 Até breve!{Colors.RESET}\n")
+        print("Todos os servidores encerrados")
+        print("Encerrado.")
         sys.exit(0)
     
     signal.signal(signal.SIGINT, signal_handler)
@@ -285,7 +269,7 @@ def main():
         signal_handler(None, None)
     
     except Exception as e:
-        print(f"\n{Colors.RED}❌ Erro inesperado: {e}{Colors.RESET}")
+        print(f"Erro inesperado: {e}")
         ml_server.running = False
         ts_server.stop()
         api_server.stop()
