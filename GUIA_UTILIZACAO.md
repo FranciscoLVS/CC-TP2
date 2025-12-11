@@ -1,202 +1,269 @@
-#  Guia de Utilização - Sistema Rover-Nave
+# Guia de Utilizacao - CC TP2
 
-**CC TP2 - Comunicações por Computador**
+## Indice
 
-##  Índice
-
-1. [Instalação](#1-instalação)
-2. [Como Executar](#2-como-executar)
-3. [Como Testar](#3-como-testar)
-4. [Troubleshooting](#4-troubleshooting)
+1. [Setup Inicial](#setup-inicial)
+2. [Execucao](#execucao)
+3. [Testes](#testes)
+4. [Troubleshooting](#troubleshooting)
 
 ---
 
-## 1. Instalação
+## Setup Inicial
 
-### Requisitos
-- Python 3.8+
-- `pip3 install requests`
-- CORE 8.2.0+ (opcional, para testes com topologia)
+### 1. Extrair o Projeto
 
-### Setup
-
-### Setup
+Depois de fazer download do arquivo zip:
 
 ```bash
-git clone https://github.com/FranciscoLVS/CC-TP2.git
-cd CC-TP2
+unzip CC-TP2.zip
+cd CC-TP2/Trabalho
 ```
 
----
+### 2. Deploy para CORE
 
-## 2. Como Executar
-
-### Modo Local (Teste Rápido)
-
-**1. Iniciar Nave-Mãe:**
-
-**1. Iniciar Nave-Mãe:**
-
-```bash
-cd nave-mae
-python3 start_all_servers.py
-```
-
-**2. Iniciar Rover (novo terminal):**
-
-```bash
-cd rover
-python3 ml_Client_binary.py R-001 127.0.0.1 5000 6000
-```
-
-**3. Monitorizar com Ground Control:**
-
-```bash
-cd ground-control
-python3 gc_client_http.py --host 127.0.0.1 --status     # Estado geral
-python3 gc_client_http.py --host 127.0.0.1 --rovers     # Lista rovers
-python3 gc_client_http.py --host 127.0.0.1 --telemetry R-001  # Telemetria
-python3 gc_client_http.py --host 127.0.0.1 --missions   # Missões
-```
-
-### Modo CORE (Topologia de Rede)
-
-**1. Abrir topologia:**
-
-```bash
-core-gui
-# File -> Open -> core-config/CC_TP2.imn
-# Clicar "Start"
-```
-
-**2. Deploy automático:**
+Executar o script de deploy (copia o codigo para /tmp/cc-trabalho):
 
 ```bash
 cd core-config
-bash deploy_to_core.sh
+./deploy_to_core.sh
 ```
 
-**3. Executar comandos no nó:**
+### 3. Abrir Topologia em CORE
 
-**IMPORTANTE:** Após o deploy, todos os comandos devem ser executados dentro da pasta `/root/CC-TP2` dos nós CORE para que os imports dos módulos funcionem corretamente.
+1. Abrir CORE
+2. File -> Open -> selecionar `core-config/CC_TP2.imn`
+3. Clicar "Start" (ou F4)
+4. Aguardar ate todos os nodes estarem ligados
+
+**Nota**: A topologia tem 5% packet loss por defeito. Para testar com mais perda, editar as ligacoes antes de dar Start
+
+
+
+## Execucao
+
+### Passo 1: Iniciar CORE
 
 ```bash
-# Exemplo no nó Ground-Control:
-cd /root/CC-TP2
-python3 gc_client_http.py --host 10.0.5.21 --status
+# Terminal 1: Na maquina host
+# Abrir CORE GUI (em graphical mode)
+core-gui
+
+# Carregar topologia: File -> Open -> CC_TP2.imn
+# Clicar "Start" (F4)
+```
+
+Esperar ate todos os nodes estarem ligados.
+
+### Passo 2: Iniciar Servers (Nave-Mae)
+
+Em um terminal do node "mothership" em CORE:
+
+```bash
+cd /tmp/cc-trabalho
+
+# Iniciar todos os servidores (ML, TS, API)
+python3 nave-mae/start_all_servers.py
+```
+
+Output esperado:
+```
+[Ground Control] Cliente HTTP REST - CC TP2
+[ML Server] UDP ativo em 0.0.0.0:5000
+[TS Server] TCP ativo em 0.0.0.0:6000
+[API] HTTP Server em http://0.0.0.0:8080
+Servidores prontos
+```
+
+### Passo 3: Iniciar Rovers (Simuladores)
+
+Um terminal para cada rover em CORE:
+
+```bash
+# Terminal rover 1 (R-001)
+cd /tmp/cc-trabalho
+python3 rover/ml_Client_binary.py R-001 10.0.10.20 5000 6000
+
+# Terminal rover 2 (R-002)
+python3 rover/ml_Client_binary.py R-002 10.0.10.20 5000 6000
+
+# E assim para R-003, R-004...
+```
+
+Output esperado:
+```
+[ROVER R-001] Cliente ativo | Nave-Mãe 10.0.10.20:5000
+```
+
+### Passo 4: Ground Control (Observacao)
+
+Em um terminal do node ground-control em CORE:
+
+```bash
+cd /tmp/cc-trabalho
+
+# Observar estado do sistema
+python3 ground-control/gc_client_http.py --host 10.0.10.20 --status
+
+# Listar rovers ativos
+python3 ground-control/gc_client_http.py --host 10.0.10.20 --rovers
+
+# Ver telemetria de um rover
+python3 ground-control/gc_client_http.py --host 10.0.10.20 --telemetry R-001
+
+# Listar missoes
+python3 ground-control/gc_client_http.py --host 10.0.10.20 --missions
+```
+
+### Passo 5: Criar Missoes (opcional, manual)
+
+Para testar, pode enviar HTTP POST diretamente:
+
+```bash
+curl -X POST http://10.0.10.20:8080/missions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "CAPTURE_IMAGE",
+    "duration": 30,
+    "area": {
+      "x1": -100, "y1": -100,
+      "x2": 100, "y2": 100
+    }
+  }'
 ```
 
 ---
 
-## 3. Como Testar
+## Testes
 
-### MissionLink (UDP)
+### Teste Manual - Fluxo Completo
 
-### MissionLink (UDP)
+Os comandos devem ser executados num terminal do mothership ou ground-control:
 
-**O que observar:**
-- OK Pedido e atribuição de missões
-- OK Updates de progresso (33%, 66%, 100%)
-- OK Retransmissões em caso de timeout
-- OK ACK/NACK e números de sequência
-- OK Detecção de duplicados
+1. **Ver status do sistema**:
+   ```bash
+   cd /tmp/cc-trabalho
+   python3 ground-control/gc_client_http.py --host 10.0.10.20 --status
+   ```
+   Esperado: 4 rovers conectados, missoes ativas/completas
 
-### TelemetryStream (TCP)
+2. **Listar rovers ativos**:
+   ```bash
+   python3 ground-control/gc_client_http.py --host 10.0.10.20 --rovers
+   ```
+   Esperado: R-001 a R-004 listados com status (IDLE ou IN_MISSION)
 
-**O que observar:**
-- OK Telemetria periódica (a cada 2s)
-- OK Campos: bateria, posição, velocidade, temperatura
-- OK Auto-reconnect se conexão cair
+3. **Ver telemetria de um rover**:
+   ```bash
+   python3 ground-control/gc_client_http.py --host 10.0.10.20 --telemetry R-001
+   ```
+   Esperado: battery, posicao (x,y), velocidade, temperatura
 
-### API de Observação (HTTP)
+4. **Listar missoes**:
+   ```bash
+   python3 ground-control/gc_client_http.py --host 10.0.10.20 --missions
+   ```
+   Esperado: missoes na fila, ativas e completas
 
-**Endpoints disponíveis:**
-- `/status` - Estado geral (uptime, rovers, missões)
-- `/rovers` - Lista rovers ativos (últimos 30s)
-- `/telemetry/<id>` - Telemetria de rover específico
-- `/missions` - Todas as missões (fila, ativas, completas)
+---
 
-### Fiabilidade UDP no CORE
+## Exemplos Praticos
 
-**Topologia CORE tem:**
-- Latência: 100-150ms
-- Perda: 3-5%
-- Jitter: 15-20ms
-
-**Verificar:**
-- OK Retransmissões automáticas
-- OK Taxa de sucesso 100% (mesmo com perda)
-- OK Duplicados detectados e ignorados
-
-### Gestão de Bateria
-
-**Testar bateria baixa:**
-
-**Testar bateria baixa:**
+### Exemplo 1: Monitorizar 1 rover durante missao
 
 ```bash
-# Editar rover_sim.py: initial_battery=35.0
-cd rover
-python3 ml_Client_binary.py R-LOW 127.0.0.1 5000 6000
-# Observar missão ABORTED quando bateria < 30%
+# Terminal 1: Servidores
+cd /tmp/cc-trabalho
+python3 nave-mae/start_all_servers.py
+
+# Terminal 2: Rover
+cd /tmp/cc-trabalho
+python3 rover/ml_Client_binary.py R-001 10.0.10.20 5000 6000
+
+# Terminal 3: Ground Control (loop)
+cd /tmp/cc-trabalho
+while true; do
+  python3 ground-control/gc_client_http.py --host 10.0.10.20 --rovers
+  sleep 5
+done
+```
+
+### Exemplo 2: Testar retransmissao com packet loss
+
+1. Iniciar servidores e rovers (passos 2 e 3)
+2. Em CORE: right-click num link Rover->Satelite -> Configure -> Loss = 50%
+3. Observar logs do rover no terminal
+4. Verificar que o rover continua a funcionar (retransmissoes automaticas)
+5. Confirmar com Ground Control que telemetria chega:
+   ```bash
+   cd /tmp/cc-trabalho
+   python3 ground-control/gc_client_http.py --host 10.0.10.20 --rovers
+   ```
+
+### Exemplo 3: Testar bateria baixa
+
+```bash
+# Terminal: Rover com bateria baixa (mode debug)
+# Editar rover_sim.py: initial_battery=30.0 ao inves de 100.0
+cd /tmp/cc-trabalho
+python3 rover/ml_Client_binary.py R-001 10.0.10.20 5000 6000
+
+# Ground Control
+cd /tmp/cc-trabalho
+python3 ground-control/gc_client_http.py --host 10.0.10.20 --rovers
+
+# Esperado: R-001 entra em CHARGING
+# Depois de 6 segundos (30% / 5% por seg), volta a IDLE
 ```
 
 ---
 
-## 4. Troubleshooting
+## Troubleshooting
 
-### "Address already in use"
-### "Address already in use"
+### Servidores nao iniciam
 
+**Causa**: Porta ja ocupada ou codigo nao copiado
+
+**Solucao**:
 ```bash
-sudo lsof -i :5000  # Encontrar processo
-kill -9 <PID>       # Matar processo
+# Verificar se /tmp/cc-trabalho existe
+ls /tmp/cc-trabalho
+
+# Se nao existir, executar deploy novamente
+cd core-config
+./deploy_to_core.sh
 ```
 
-### Rover não conecta
+### Rover nao conecta ao servidor
 
+**Causa**: IP incorreto ou servidores nao ligados
+
+**Solucao**:
 ```bash
-# Verificar se Nave-Mãe está rodando
-ps aux | grep start_all_servers
+# No mothership, verificar processos
+ps aux | grep python3
 
-# Verificar IP (localhost: 127.0.0.1, CORE: 10.0.10.20)
-
-# Firewall
-sudo ufw allow 5000/udp
-sudo ufw allow 6000/tcp
-sudo ufw allow 8080/tcp
+# Verificar IP do mothership (deve ser 10.0.10.20)
+ip addr show
 ```
 
-### Ground Control "Connection refused"
+### Ground Control retorna "Connection refused"
 
+**Causa**: API server nao esta a correr ou IP errado
+
+**Solucao**:
 ```bash
-# Verificar API (modo local)
-curl http://127.0.0.1:8080/status
+# Testar conectividade
+curl http://10.0.10.20:8080/status
 
-# No CORE, usar IP da nave-mãe (10.0.5.21)
-# IMPORTANTE: Executar dentro de /root/CC-TP2 no nó Ground-Control
-cd /root/CC-TP2
-python3 gc_client_http.py --host 10.0.5.21 --status
-python3 gc_client_http.py --host 10.0.5.21 --rovers
-python3 gc_client_http.py --host 10.0.5.21 --missions
+# Verificar se API esta a correr no mothership
+ps aux | grep api_server
 ```
 
-### CORE não inicia nós
+### Rover fica em CHARGING constantemente
 
-```bash
-sudo systemctl restart core-daemon
-core-cleanup
-sudo sysctl -w net.ipv4.ip_forward=1
-```
+**Causa**: Bateria muito baixa para aceitar missoes
+
+**Solucao**: Esperar ate bateria >= 50% (rovers recarregam a 5%/s)
 
 ---
-
-##  Referências
-
-- **RELATORIO_FINAL.md** - Relatório técnico completo
-- **README.md** - Visão geral e estrutura
-- **Enunciado.md** - Requisitos originais
-
----
-
-**Universidade do Minho - CC 2024/2025**
