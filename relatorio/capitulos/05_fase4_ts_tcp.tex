@@ -1,9 +1,0 @@
-% ARQUIVO: capitulos/05_fase4_ts_tcp.tex
-
-\section{Implementação TelemetryStream (TCP)}
-
-\textbf{Servidor:} Multi-threaded (1 thread/rover), aceita até 10 conexões. Recebe header (16B), valida checksum, processa telemetria em buffer thread-safe.
-
-\textbf{Cliente:} Conexão persistente, envia telemetria a cada 2s. Reconexão automática com backoff exponencial (5 tentativas).
-
-\textbf{Resultados:} 30 min, 4 rovers: 3600/3600 mensagens recebidas (100\%), 0 reconexões. Com perda 25\%: TCP retransmitiu automaticamente, latência P95=250ms.
