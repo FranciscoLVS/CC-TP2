@@ -29,16 +29,9 @@ cd core-config
 ./deploy_to_core.sh
 ```
 
-### 3. Abrir Topologia em CORE
+**Nota**: Depois de fazer deploy, seguir os passos na secao [Execucao](#execucao) para iniciar o CORE e os servidores.
 
-1. Abrir CORE
-2. File -> Open -> selecionar `core-config/CC_TP2.imn`
-3. Clicar "Start" (ou F4)
-4. Aguardar ate todos os nodes estarem ligados
-
-**Nota**: A topologia tem 5% packet loss por defeito. Para testar com mais perda, editar as ligacoes antes de dar Start
-
-
+---
 
 ## Execucao
 
@@ -46,7 +39,7 @@ cd core-config
 
 ```bash
 # Terminal 1: Na maquina host
-# Abrir CORE GUI (em graphical mode)
+# Abrir CORE GUI
 core-gui
 
 # Carregar topologia: File -> Open -> CC_TP2.imn
@@ -54,6 +47,8 @@ core-gui
 ```
 
 Esperar ate todos os nodes estarem ligados.
+
+**Nota**: A topologia tem 5% packet loss por defeito. Para testar com mais perda, editar as ligacoes antes de dar Start.
 
 ### Passo 2: Iniciar Servers (Nave-Mae)
 
@@ -97,7 +92,7 @@ Output esperado:
 
 ### Passo 4: Ground Control (Observacao)
 
-Em um terminal do node ground-control em CORE:
+No terminal do node ground-control em CORE:
 
 ```bash
 cd /tmp/cc-trabalho
