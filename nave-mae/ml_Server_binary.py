@@ -225,8 +225,8 @@ class MissionLinkServer:
             ack_packet = encode_ack(seq_num)
             self.response_cache[(rover_id, 'MISSION_UPDATE', seq_num)] = ack_packet
             
-            # Silenciar logs frequentes de update para reduzir verbosidade
-            pass
+            # Log de ACK enviado (apenas para debug de problemas)
+            # print(f"[ML Server] ACK UPDATE rover={rover_id} seq={seq_num} prog={progress:.0f}%")
         else:
             print(f"[SERVIDOR ML] Missão {mission_id} não encontrada")
             self._send_nack(seq_num, "UNKNOWN_MISSION", addr)
@@ -259,6 +259,7 @@ class MissionLinkServer:
             
             # Enviar ACK
             self._send_ack(seq_num, addr)
+            print(f"[ML Server] ACK COMPLETE enviado rover={rover_id} seq={seq_num}")
             
             # Guardar ACK no cache para retransmissões (chave inclui msg_type)
             ack_packet = encode_ack(seq_num)
@@ -386,13 +387,16 @@ class MissionLinkServer:
                     
                     # Se NACK for por bateria insuficiente, libertar rover imediatamente
                     if reason == "INSUFFICIENT_BATTERY" and rover_id:
-                        if rover_id in self.mission_manager.active_missions:
-                            # Libertar rover da missão ativa
-                            del self.mission_manager.active_missions[rover_id]
-                            print(f"[ML Server] {rover_id} recusou missão por bateria - libertado")
+                        # Usar método correto para libertar rover
+                        freed = self.mission_manager.free_rover(rover_id)
+                        if freed:
+                            print(f"[ML Server] {rover_id} libertado após NACK INSUFFICIENT_BATTERY")
+                            # Atualizar tracking
+                            if rover_id in self.rovers:
+                                self.rovers[rover_id]['status'] = 'CHARGING'
+                                self.rovers[rover_id]['mission'] = None
                         else:
-                            # NACK sem missão ativa
-                            pass
+                            print(f"[ML Server] AVISO: {rover_id} não tinha missão ativa para libertar")
                 
                 else:
                     print(f"[ML Server] Tipo de mensagem desconhecido: {msg_type}")

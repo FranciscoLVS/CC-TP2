@@ -153,9 +153,19 @@ class TelemetryServer:
                             pos = telemetry.get("position", {})
                             velocity = telemetry.get("velocity", 0)
                             temperature = telemetry.get("temperature", 0)
+                            mission_info = telemetry.get("mission")
                             
-                            # Silenciar logs de telemetria periódica para reduzir verbosidade
-                            pass
+                            # Log de telemetria recebida
+                            if isinstance(pos, dict):
+                                pos_str = f"({pos.get('x', 0):.1f},{pos.get('y', 0):.1f})"
+                            else:
+                                pos_str = str(pos)
+                            
+                            mission_str = ""
+                            if mission_info:
+                                mission_str = f" mission={mission_info.get('mission_id', '?')} prog={mission_info.get('progress', 0):.0f}%"
+                            
+                            print(f"[TS] {rover_id} | {status} | bat={battery:.0f}% pos={pos_str} vel={velocity:.2f}m/s temp={temperature:.0f}°C{mission_str}")
                         else:
                             print(f"[TelemetryServer] Tipo de mensagem inesperado: {message['type']}")
                     

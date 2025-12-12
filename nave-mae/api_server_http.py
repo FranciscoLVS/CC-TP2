@@ -192,6 +192,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 'y': pos_y
             },
             'velocity': telemetry.get('velocity', 0),
+            'temperature': telemetry.get('temperature', 0),
             'mission': telemetry.get('mission')
         })
     
