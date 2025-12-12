@@ -5,7 +5,12 @@
 1. [Setup Inicial](#setup-inicial)
 2. [Execucao](#execucao)
 3. [Testes](#testes)
-4. [Troubleshooting](#troubleshooting)
+   - [Opcao A: Testes Compartimentalizados (RECOMENDADO)](#opcao-a-testes-compartimentalizados-recomendado)
+   - [Opcao B: Teste Manual Completo](#opcao-b-teste-manual-completo)
+4. [Exemplos Praticos](#exemplos-praticos)
+5. [Troubleshooting](#troubleshooting)
+
+**Atalho Rápido**: Para testes, executar `cd /tmp/cc-trabalho && ./tests/menu.sh`
 
 ---
 
@@ -131,7 +136,78 @@ curl -X POST http://10.0.10.20:8080/missions \
 
 ## Testes
 
-### Teste Manual - Fluxo Completo
+### Opcao A: Testes Compartimentalizados (RECOMENDADO)
+
+Para verificar features especificas rapidamente, usar os scripts de teste:
+
+#### 1. Bateria Baixa (CHARGING)
+
+```bash
+cd /tmp/cc-trabalho
+./tests/test_low_battery.sh
+```
+
+**Verifica**: Rover com bateria a 30% entra em CHARGING, recarrega a 5%/s até 50%, depois volta a IDLE.
+
+**Tempo**: ~10 segundos
+
+#### 2. Retransmissões UDP
+
+```bash
+cd /tmp/cc-trabalho
+./tests/test_retransmission.sh
+```
+
+**Verifica**: Fiabilidade do protocolo MissionLink com packet loss (configurar 50% loss no CORE).
+
+**Tempo**: ~30 segundos + observação
+
+#### 3. Telemetria Dinâmica (Temperatura e Velocidade)
+
+```bash
+cd /tmp/cc-trabalho
+./tests/test_telemetry.sh
+```
+
+**Verifica**: Temperatura aumenta durante missão (20°C→50°C), velocidade varia com terreno (±15%).
+
+**Tempo**: Durante missões (~1-2 minutos)
+
+**Nota**: Usar Ground Control em loop para monitorizar:
+```bash
+while true; do
+  python3 ground-control/gc_client_http.py --host 10.0.10.20 --telemetry R-TEST
+  sleep 2
+done
+```
+
+#### 4. Tipos de Missão (Drenagem Diferenciada)
+
+```bash
+cd /tmp/cc-trabalho
+./tests/test_mission_types.sh
+```
+
+**Verifica**: Diferentes missões drenam bateria a taxas diferentes (1.0% a 1.5%/s).
+
+**Tempo**: Variável conforme missões atribuídas
+
+#### 5. Sem TelemetryStream (Só MissionLink)
+
+```bash
+cd /tmp/cc-trabalho
+./tests/test_no_telemetry.sh
+```
+
+**Verifica**: Rover funciona apenas com UDP (sem TCP), provando independência dos protocolos.
+
+**Tempo**: ~30 segundos
+
+---
+
+### Opcao B: Teste Manual Completo
+
+Execução normal com todas as features ativas (demora mais a verificar tudo):
 
 Os comandos devem ser executados num terminal do mothership ou ground-control:
 
@@ -164,51 +240,59 @@ Os comandos devem ser executados num terminal do mothership ou ground-control:
 
 ## Exemplos Praticos
 
-### Exemplo 1: Monitorizar 1 rover durante missao
+### Exemplo 1: Verificação Rápida (usa scripts de teste)
 
 ```bash
 # Terminal 1: Servidores
 cd /tmp/cc-trabalho
 python3 nave-mae/start_all_servers.py
 
-# Terminal 2: Rover
+# Terminal 2: Testar bateria baixa
+cd /tmp/cc-trabalho
+./tests/test_low_battery.sh
+
+# Terminal 3: Testar telemetria
+cd /tmp/cc-trabalho
+./tests/test_telemetry.sh
+```
+
+### Exemplo 2: Monitorização Completa (4 rovers)
+
+```bash
+# Terminal 1: Servidores
+cd /tmp/cc-trabalho
+python3 nave-mae/start_all_servers.py
+
+# Terminais 2-5: Rovers
 cd /tmp/cc-trabalho
 python3 rover/ml_Client_binary.py R-001 10.0.10.20 5000 6000
+python3 rover/ml_Client_binary.py R-002 10.0.10.20 5000 6000
+python3 rover/ml_Client_binary.py R-003 10.0.10.20 5000 6000
+python3 rover/ml_Client_binary.py R-004 10.0.10.20 5000 6000
 
-# Terminal 3: Ground Control (loop)
+# Terminal 6: Ground Control (monitorização)
 cd /tmp/cc-trabalho
 while true; do
-  python3 ground-control/gc_client_http.py --host 10.0.10.20 --rovers
+  python3 ground-control/gc_client_http.py --host 10.0.10.20 --status
   sleep 5
 done
 ```
 
-### Exemplo 2: Testar retransmissao com packet loss
-
-1. Iniciar servidores e rovers (passos 2 e 3)
-2. Em CORE: right-click num link Rover->Satelite -> Configure -> Loss = 50%
-3. Observar logs do rover no terminal
-4. Verificar que o rover continua a funcionar (retransmissoes automaticas)
-5. Confirmar com Ground Control que telemetria chega:
-   ```bash
-   cd /tmp/cc-trabalho
-   python3 ground-control/gc_client_http.py --host 10.0.10.20 --rovers
-   ```
-
-### Exemplo 3: Testar bateria baixa
+### Exemplo 3: Testar Retransmissões com Packet Loss
 
 ```bash
-# Terminal: Rover com bateria baixa (mode debug)
-# Editar rover_sim.py: initial_battery=30.0 ao inves de 100.0
+# Terminal 1: Servidores
 cd /tmp/cc-trabalho
-python3 rover/ml_Client_binary.py R-001 10.0.10.20 5000 6000
+python3 nave-mae/start_all_servers.py
 
-# Ground Control
+# Terminal 2: Rover (via script de teste)
 cd /tmp/cc-trabalho
-python3 ground-control/gc_client_http.py --host 10.0.10.20 --rovers
+./tests/test_retransmission.sh
 
-# Esperado: R-001 entra em CHARGING
-# Depois de 6 segundos (30% / 5% por seg), volta a IDLE
+# No CORE GUI:
+# 1. Right-click no link entre rover e switch
+# 2. Configure -> Loss = 50%
+# 3. Observar logs do rover (retransmissões)
 ```
 
 ---

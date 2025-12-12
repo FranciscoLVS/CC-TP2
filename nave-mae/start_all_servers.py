@@ -176,7 +176,7 @@ def run_api_server(api_server):
 # ========================
 
 def main():
-    """Entry point"""
+    """Ponto de entrada principal"""
     
     # Configurar logging para ficheiro
     setup_logging(LOG_FILE_SERVER)
@@ -188,7 +188,7 @@ def main():
     # =================================
     
     # Criar instâncias dos servidores
-    print("Inicializando servidores...")
+    print("A inicializar servidores...")
     
     ml_server = MissionLinkServer(
         host=ML_HOST,
@@ -212,7 +212,7 @@ def main():
     print("API Observation Server criado")
     
     # Criar threads
-    print("Iniciando threads dos servidores...")
+    print("A iniciar threads dos servidores...")
     
     ml_thread = threading.Thread(target=run_ml_server, args=(ml_server,), daemon=False)
     ts_thread = threading.Thread(target=run_ts_server, args=(ts_server,), daemon=False)
@@ -236,7 +236,7 @@ def main():
     
     # Configurar handler para Ctrl+C
     def signal_handler(sig, frame):
-        print("Interrupção recebida. Encerrando todos os servidores...")
+        print("Interrupção recebida. A encerrar todos os servidores...")
         
         # Parar servidores
         ml_server.running = False

@@ -18,7 +18,7 @@ import time
 import sys
 from pathlib import Path
 
-# Add parent directory to path for common module
+# Adicionar diretoria pai ao path para módulo common
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from common import (
@@ -26,7 +26,7 @@ from common import (
     encode_mission_complete, encode_ack, get_timestamp
 )
 
-# Import local modules from rover directory
+# Importar módulos locais da diretoria rover
 from rover.rover_sim import RoverSimulator
 from rover.telemetry_client_binary import TelemetryClient
 
@@ -92,7 +92,7 @@ def setup_logging(rover_id):
 class MissionLinkClient:
     """Cliente MissionLink (UDP) para Rover"""
     
-    def __init__(self, rover_id, mothership_ip, ml_port=ML_PORT_MOTHERSHIP, ts_port=None):
+    def __init__(self, rover_id, mothership_ip, ml_port=ML_PORT_MOTHERSHIP, ts_port=None, initial_battery=100.0):
         """
         Inicializar cliente ML + TS
         
@@ -101,6 +101,7 @@ class MissionLinkClient:
             mothership_ip: IP da Nave-Mãe
             ml_port: Porta UDP da Nave-Mãe (MissionLink)
             ts_port: Porta TCP da Nave-Mãe (TelemetryStream) - se None, TS não é iniciado
+            initial_battery: Bateria inicial (para testes)
         """
         self.rover_id = rover_id
         self.mothership_ip = mothership_ip
@@ -111,18 +112,18 @@ class MissionLinkClient:
         self.socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.socket.settimeout(ML_TIMEOUT)
         
-        # Criar simulador
-        self.simulator = RoverSimulator(rover_id, initial_battery=100.0)
+        # Criar simulador com bateria inicial
+        self.simulator = RoverSimulator(rover_id, initial_battery=initial_battery)
         
         # Estado
         self.current_mission = None
         self.last_update_time = 0
         
-        # TelemetryStream (TCP) - opcional
+        # TelemetryStream (TCP) - opcional se quissermos enviar somente por UDP
         self.telemetry_client = None
         if ts_port is not None:
             try:
-                print(f"[{self.rover_id}] Inicializando TelemetryStream Client...")
+                print(f"[{self.rover_id}] A inicializar TelemetryStream Client...")
                 self.telemetry_client = TelemetryClient(
                     rover_sim=self.simulator,
                     nave_host=mothership_ip,
@@ -153,7 +154,7 @@ class MissionLinkClient:
     
     def _receive_with_timeout(self, expected_seq_num=None, timeout=ML_TIMEOUT):
         """
-        Receber mensagem com timeout, validando o número de sequência.
+        Receber mensagem com timeout e validar o número de sequência.
 
         Args:
             expected_seq_num: Número de sequência esperado. Se None, não valida.
@@ -202,7 +203,7 @@ class MissionLinkClient:
         Returns:
             bool: True se missão atribuída
         """
-        print(f"[ROVER {self.rover_id}] Pedindo missão... status={self.simulator.status} bat={self.simulator.battery:.1f}%")
+        print(f"[ROVER {self.rover_id}] A pedir missão... status={self.simulator.status} bat={self.simulator.battery:.1f}%")
         
         # Enviar REQUEST_MISSION
         seq_num = self._next_seq_num()
@@ -241,7 +242,7 @@ class MissionLinkClient:
                 mission_type = mission['type']
                 mission_duration = mission['duration']
                 
-                # ✅ CORREÇÃO: Verificar bateria ANTES de aceitar missão
+                 # Verificar bateria ANTES de aceitar missão
                 from rover_sim import RoverSimulator
                 battery_drain_rate = RoverSimulator.BATTERY_DRAIN.get(mission_type, 0.05)
                 battery_required = battery_drain_rate * mission_duration
@@ -255,7 +256,7 @@ class MissionLinkClient:
                     
                     print(f"\n[ROVER {self.rover_id}] BATERIA INSUFICIENTE")
                     print(f"   - Atual: {current_battery:.1f}% | Necessária: {battery_needed:.1f}%")
-                    print(f"   - Faltam: {deficit:.1f}% | Entrando em modo CHARGING")
+                    print(f"   - Faltam: {deficit:.1f}% | A entrar em modo CHARGING")
                     
                     # NÃO enviar ACK - enviar NACK para recusar missão
                     from common import encode_nack
@@ -266,7 +267,7 @@ class MissionLinkClient:
                     self.simulator.status = "CHARGING"
                     return False
                 
-                # ✅ Bateria suficiente - Enviar ACK e aceitar missão
+                # Bateria suficiente - Enviar ACK e aceitar missão
                 ack_packet = encode_ack(response['seq_num'])
                 self._send_packet(ack_packet)
                 
@@ -381,7 +382,7 @@ class MissionLinkClient:
                 # ESTADO: IDLE
                 # ============================================================
                 if self.simulator.status == "IDLE":
-                    # ✅ SÓ AQUI PODE PEDIR MISSÃO!
+                    # SÓ AQUI PODE PEDIR MISSÃO!
                     
                     if self.request_mission():
                         # Missão atribuída, mudar para IN_MISSION
@@ -394,13 +395,13 @@ class MissionLinkClient:
                 # ESTADO: IN_MISSION
                 # ============================================================
                 elif self.simulator.status == "IN_MISSION":
-                    # ❌ NÃO PODE PEDIR MISSÃO! Executa a atual
+                    # NÃO PODE PEDIR MISSÃO! Executa a atual
                     
                     # Verificar se ainda temos missão (pode ter sido limpa após COMPLETE)
                     if self.current_mission is None:
                         print(
                             f"[{self.rover_id}] Status IN_MISSION mas sem missão ativa, "
-                            f"aguardando..."
+                            f"a aguardar..."
                         )
                         time.sleep(1)
                         continue
@@ -459,9 +460,9 @@ class MissionLinkClient:
                     time.sleep(1)
             
             except KeyboardInterrupt:
-                print(f"\n[{self.rover_id}] Encerrando cliente...")
+                print(f"\n[{self.rover_id}] A encerrar cliente...")
                 if self.telemetry_client:
-                    print(f"[{self.rover_id}] Parando TelemetryStream...")
+                    print(f"[{self.rover_id}] A parar TelemetryStream...")
                     self.telemetry_client.stop()
                 break
             except Exception as e:
@@ -472,14 +473,20 @@ class MissionLinkClient:
 
 
 def main():
-    """Entry point"""
+    """Ponto de entrada principal"""
     if len(sys.argv) < 3:
-        print("Uso: python3 ml_Client_binary.py <rover_id> <mothership_ip> [ml_port] [ts_port]")
+        print("Uso: python3 ml_Client_binary.py <rover_id> <mothership_ip> [ml_port] [ts_port] [--test-mode]")
         print("")
         print("Exemplos:")
-        print("  Localhost (ML apenas):  python3 ml_Client_binary.py R-001 127.0.0.1 5000")
-        print("  Localhost (ML + TS):    python3 ml_Client_binary.py R-001 127.0.0.1 5000 6000")
-        print("  CORE (ML + TS):         python3 ml_Client_binary.py R-001 10.0.10.20 5000 6000")
+        print("  Normal:                 python3 ml_Client_binary.py R-001 10.0.10.20 5000 6000")
+        print("  Teste bateria baixa:    python3 ml_Client_binary.py R-001 10.0.10.20 5000 6000 --test-low-battery")
+        print("  Teste sem telemetria:   python3 ml_Client_binary.py R-001 10.0.10.20 5000 --test-no-ts")
+        print("  Teste temperatura:      python3 ml_Client_binary.py R-001 10.0.10.20 5000 6000 --test-temperature")
+        print("")
+        print("Modos de teste:")
+        print("  --test-low-battery      Inicia com bateria a 30% (testa CHARGING)")
+        print("  --test-no-ts            Desativa TelemetryStream (testa só ML)")
+        print("  --test-temperature      Simula missões intensas (testa temp/velocidade dinâmica)")
         sys.exit(1)
     
     rover_id = sys.argv[1]
@@ -487,11 +494,27 @@ def main():
     ml_port = int(sys.argv[3]) if len(sys.argv) > 3 else ML_PORT_MOTHERSHIP
     ts_port = int(sys.argv[4]) if len(sys.argv) > 4 else None
     
+    # Verificar modos de teste
+    test_mode = None
+    initial_battery = 100.0
+    
+    if "--test-low-battery" in sys.argv:
+        test_mode = "low-battery"
+        initial_battery = 30.0
+        print(f"\n[TEST MODE] Bateria baixa ativado: {initial_battery}%\n")
+    elif "--test-no-ts" in sys.argv:
+        test_mode = "no-ts"
+        ts_port = None
+        print(f"\n[TEST MODE] TelemetryStream desativado\n")
+    elif "--test-temperature" in sys.argv:
+        test_mode = "temperature"
+        print(f"\n[TEST MODE] Teste temperatura/velocidade dinâmica\n")
+    
     # Configurar logging
     setup_logging(rover_id)
     
-    # Criar e executar cliente
-    client = MissionLinkClient(rover_id, mothership_ip, ml_port, ts_port)
+    # Criar e executar cliente com bateria inicial
+    client = MissionLinkClient(rover_id, mothership_ip, ml_port, ts_port, initial_battery=initial_battery)
     client.run()
 
 

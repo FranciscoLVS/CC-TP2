@@ -16,7 +16,7 @@ import time
 import sys
 from pathlib import Path
 
-# Add parent directory to path for common module
+# Adicionar diretoria pai ao path para módulo common
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from common import decode_message, HEADER_SIZE
@@ -60,13 +60,13 @@ class TelemetryServer:
             self.running = True
             self.stats["start_time"] = time.time()
             
-            print(f"[TelemetryServer] TCP ativo em {self.host}:{self.port} | aguardando conexões")
+            print(f"[TelemetryServer] TCP ativo em {self.host}:{self.port} | a aguardar conexões")
             
             # Loop principal - aceitar conexões
             while self.running:
                 try:
                     client_socket, address = self.socket.accept()
-                    print(f"[TelemetryServer] 🔗 Nova conexão de {address[0]}:{address[1]}")
+                    print(f"[TelemetryServer] Nova conexão de {address[0]}:{address[1]}")
                     
                     # Criar thread para lidar com este cliente
                     client_thread = threading.Thread(
@@ -218,7 +218,7 @@ class TelemetryServer:
     
     def stop(self):
         """Parar servidor"""
-        print("\n[TelemetryServer] Encerrando servidor...")
+        print("\n[TelemetryServer] A encerrar servidor...")
         self.running = False
         
         # Fechar todas as conexões de rovers

@@ -300,7 +300,7 @@ class APIServer:
     def stop(self):
         """Parar servidor HTTP"""
         if self.running:
-            print("[API] Encerrando servidor HTTP...")
+            print("[API] A encerrar servidor HTTP...")
             self.running = False
             try:
                 self.server.shutdown()

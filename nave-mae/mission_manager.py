@@ -74,7 +74,7 @@ class MissionManager:
     
     def _generate_initial_missions(self):
         """Gerar missões iniciais para preencher a fila"""
-        print(f"[MissionManager] Gerando {self.max_queue_size} missões iniciais...")
+        print(f"[MissionManager] A gerar {self.max_queue_size} missões iniciais...")
         
         for _ in range(self.max_queue_size):
             mission = self.create_mission()
@@ -182,7 +182,7 @@ class MissionManager:
             
             # Gerar nova missão se auto_generate ativado
             if self.auto_generate:
-                print("[MissionManager] Gerando nova missão...")
+                print("[MissionManager] A gerar nova missão...")
                 mission = self.create_mission()
                 return mission
             
@@ -391,7 +391,7 @@ class MissionManager:
 # ============================================================================
 
 if __name__ == "__main__":
-    print("Testando Mission Manager...\n")
+    print("A testar Mission Manager...\n")
     
     # Criar gestor
     manager = MissionManager(auto_generate=True, max_queue_size=5)

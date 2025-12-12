@@ -16,7 +16,7 @@ import time
 import sys
 from pathlib import Path
 
-# Add parent directory to path for common module
+# Adicionar diretoria pai ao path para módulo common
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from common import encode_telemetry
@@ -143,7 +143,7 @@ class TelemetryClient:
         while self.running:
             if not self.connected:
                 # Tentar (re)conectar se não estivermos conectados
-                print(f"[{self.rover_sim.rover_id}] Tentando conectar ao TelemetryStream...")
+                print(f"[{self.rover_sim.rover_id}] A tentar conectar ao TelemetryStream...")
                 self.connect()
                 
                 if not self.connected:
@@ -158,7 +158,7 @@ class TelemetryClient:
                 # Se o envio falhou, a conexão provavelmente foi perdida.
                 # O estado `self.connected` já foi atualizado para False dentro de `send_telemetry`.
                 # O loop tratará da reconexão na próxima iteração.
-                print(f"[{self.rover_sim.rover_id}] Conexão perdida. Tentando reconectar na próxima iteracao.")
+                print(f"[{self.rover_sim.rover_id}] Conexão perdida. A tentar reconectar na próxima iteração.")
             
             # Aguardar intervalo antes do próximo envio
             time.sleep(self.interval)
@@ -186,7 +186,7 @@ class TelemetryClient:
         if not self.running:
             return
         
-        print(f"[{self.rover_sim.rover_id}] Encerrando TelemetryStream...")
+        print(f"[{self.rover_sim.rover_id}] A encerrar TelemetryStream...")
         self.running = False
         self.connected = False
         

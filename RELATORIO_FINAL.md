@@ -6287,6 +6287,347 @@ OK **Integração Completa:**
 
 <div style="page-break-after: always;"></div>
 
+## 7.5 Sistema de Testes Compartimentalizados
+
+### 7.5.1 Motivação
+
+Durante o desenvolvimento e validação do sistema, identificámos que executar testes completos com 4 rovers e observar logs detalhados para verificar todas as features demorava 5-10 minutos por teste. Esta abordagem, embora completa, não é prática para:
+- Avaliação rápida por professores
+- Debug de features específicas
+- Validação incremental durante desenvolvimento
+- Demonstrações focadas
+
+**Solução Implementada:** Sistema de **testes compartimentalizados** que permite verificar features individuais em 10-30 segundos cada.
+
+### 7.5.2 Flags de Teste no Cliente Rover
+
+Adicionámos flags opcionais ao `ml_Client_binary.py` para controlar comportamento inicial:
+
+```bash
+# Sintaxe
+python3 rover/ml_Client_binary.py <rover_id> <ip> <ml_port> [ts_port] [--flag]
+
+# Exemplos
+python3 rover/ml_Client_binary.py R-001 10.0.10.20 5000 6000 --test-low-battery
+python3 rover/ml_Client_binary.py R-001 10.0.10.20 5000 --test-no-ts
+```
+
+**Flags Implementadas:**
+
+| Flag | Efeito | Use Case |
+|------|--------|----------|
+| `--test-low-battery` | Inicia rover com 30% bateria | Testa estado CHARGING e recarga |
+| `--test-no-ts` | Desativa TelemetryStream | Testa independência dos protocolos |
+
+**Alterações no Código:**
+
+```python
+class MissionLinkClient:
+    def __init__(self, rover_id, mothership_ip, ml_port=ML_PORT_MOTHERSHIP, 
+                 ts_port=None, initial_battery=100.0):
+        # ...
+        self.simulator = RoverSimulator(rover_id, initial_battery=initial_battery)
+        # ...
+
+def main():
+    # Parse flags
+    if "--test-low-battery" in sys.argv:
+        initial_battery = 30.0
+    elif "--test-no-ts" in sys.argv:
+        ts_port = None
+    
+    client = MissionLinkClient(rover_id, mothership_ip, ml_port, ts_port, 
+                               initial_battery=initial_battery)
+```
+
+### 7.5.3 Scripts de Teste Individuais
+
+Criámos 5 scripts especializados na pasta `tests/`:
+
+#### 7.5.3.1 Teste de Bateria Baixa (`test_low_battery.sh`)
+
+**Feature Testada:** Gestão de bateria e estado CHARGING
+
+**Procedimento:**
+```bash
+cd /tmp/cc-trabalho
+./tests/test_low_battery.sh
+```
+
+**Output Esperado:**
+```
+[R-TEST] bat=30.0% pos=(0.0,0.0) status=IDLE
+[R-TEST] Bateria baixa (30.0%) - a recarregar
+[R-TEST] -> CHARGING
+[R-TEST] bat=35.0% CHARGING...
+[R-TEST] bat=40.0% CHARGING...
+[R-TEST] bat=45.0% CHARGING...
+[R-TEST] bat=50.0% -> IDLE
+[R-TEST] Pronto para aceitar missões
+```
+
+**Verifica:**
+- ✓ Rover entra em CHARGING quando bateria < 50%
+- ✓ Recarga a 5%/segundo
+- ✓ Volta a IDLE ao atingir 50%
+- ✓ Não aceita missões enquanto CHARGING
+
+**Duração:** ~10 segundos
+
+---
+
+#### 7.5.3.2 Teste de Retransmissões (`test_retransmission.sh`)
+
+**Feature Testada:** Fiabilidade do protocolo MissionLink com packet loss
+
+**Procedimento:**
+```bash
+cd /tmp/cc-trabalho
+./tests/test_retransmission.sh
+
+# Aguardar rover conectar
+# No CORE GUI: right-click link rover->switch
+# Configure -> Loss = 50%
+# Observar logs
+```
+
+**Output Esperado:**
+```
+[R-TEST] Enviando REQUEST_MISSION seq=1 (Tentativa 1/5)
+[R-TEST] Timeout - sem ACK
+[R-TEST] Enviando REQUEST_MISSION seq=1 (Tentativa 2/5)
+[R-TEST] Timeout - sem ACK
+[R-TEST] Enviando REQUEST_MISSION seq=1 (Tentativa 3/5)
+[R-TEST] ACK recebido seq=1
+[R-TEST] Missão M-042 atribuída
+```
+
+**Verifica:**
+- ✓ Retransmissões automáticas (até 5 tentativas)
+- ✓ Sistema continua funcional com 50% packet loss
+- ✓ Mensagens eventualmente entregues
+- ✓ Sem duplicação de missões
+
+**Duração:** ~30 segundos + observação
+
+---
+
+#### 7.5.3.3 Teste de Telemetria (`test_telemetry.sh`)
+
+**Feature Testada:** Variação dinâmica de temperatura e velocidade
+
+**Procedimento:**
+```bash
+# Terminal 1: Rover
+cd /tmp/cc-trabalho
+./tests/test_telemetry.sh
+
+# Terminal 2: Monitorização Ground Control
+while true; do
+  python3 ground-control/gc_client_http.py --host 10.0.10.20 --telemetry R-TEST
+  sleep 2
+done
+```
+
+**Output Esperado (Ground Control):**
+```
+# Rover IDLE:
+  Temperatura: 22.3°C
+  Velocidade: 0.0 m/s
+
+# Durante missão:
+  Temperatura: 38.7°C  (subindo)
+  Velocidade: 0.52 m/s (variando ±15%)
+
+  Temperatura: 45.1°C
+  Velocidade: 0.48 m/s
+
+  Temperatura: 49.8°C  (máx ~50°C)
+  Velocidade: 0.55 m/s
+
+# Após missão (volta IDLE):
+  Temperatura: 47.2°C  (arrefecendo)
+  Velocidade: 0.0 m/s
+
+  Temperatura: 32.6°C
+  Velocidade: 0.0 m/s
+```
+
+**Verifica:**
+- ✓ Temperatura aumenta durante missão (20°C → ~50°C)
+- ✓ Temperatura diminui quando IDLE (arrefecimento passivo)
+- ✓ Velocidade varia com terreno (±15% de 0.5 m/s)
+- ✓ Velocidade = 0 quando rover parado
+
+**Duração:** ~1-2 minutos (durante missões)
+
+---
+
+#### 7.5.3.4 Teste de Tipos de Missão (`test_mission_types.sh`)
+
+**Feature Testada:** Drenagem diferenciada por tipo de missão
+
+**Taxas Configuradas:**
+
+| Tipo | Drenagem | Duração Típica | Bateria Total |
+|------|----------|----------------|---------------|
+| CAPTURE_IMAGE | 1.0%/s | 30s | 30% |
+| COLLECT_SAMPLE | 1.2%/s | 40s | 48% |
+| MEASURE_RADIATION | 0.8%/s | 50s | 40% |
+| PATROL_AREA | 1.5%/s | 60s | 90% |
+
+**Procedimento:**
+```bash
+cd /tmp/cc-trabalho
+./tests/test_mission_types.sh
+
+# Observar logs do rover
+# Verificar bateria antes e depois de cada missão
+```
+
+**Output Esperado:**
+```
+[R-TEST] bat=100.0% status=IDLE
+[R-TEST] Missão M-123 atribuída: PATROL_AREA (60s)
+[R-TEST] START M-123
+[R-TEST] bat=97.5% (drenagem 1.5%/s)
+[R-TEST] bat=94.0%
+...
+[R-TEST] bat=10.0%
+[R-TEST] COMPLETE M-123 - bat=10.0% (drenou 90%)
+```
+
+**Verifica:**
+- ✓ Missões diferentes drenam a taxas diferentes
+- ✓ Cálculo de bateria necessária correto
+- ✓ Rover rejeita missões se bateria insuficiente
+- ✓ Drenagem proporcional à duração
+
+**Duração:** Variável (depende das missões atribuídas)
+
+---
+
+#### 7.5.3.5 Teste Sem TelemetryStream (`test_no_telemetry.sh`)
+
+**Feature Testada:** Independência entre MissionLink e TelemetryStream
+
+**Procedimento:**
+```bash
+cd /tmp/cc-trabalho
+./tests/test_no_telemetry.sh
+```
+
+**Output Esperado:**
+```
+[TEST MODE] TelemetryStream desativado
+
+[R-TEST] Cliente ML iniciado (BINÁRIO)
+[R-TEST] Nave-Mãe: 10.0.10.20:5000
+[R-TEST] Cliente ativo | Nave-Mãe 10.0.10.20:5000
+
+# (sem linha "TelemetryStream iniciado")
+
+[R-TEST] Enviando REQUEST_MISSION
+[R-TEST] Missão M-089 atribuída
+[R-TEST] START M-089
+[R-TEST] COMPLETE M-089
+```
+
+**Verifica:**
+- ✓ Rover funciona apenas com MissionLink (UDP)
+- ✓ Aceita e executa missões normalmente
+- ✓ Sem envio de telemetria via TCP
+- ✓ Protocolos são independentes
+
+**Duração:** ~30 segundos
+
+---
+
+### 7.5.4 Menu Interativo
+
+Para facilitar a execução, criámos `tests/menu.sh`:
+
+```bash
+cd /tmp/cc-trabalho
+./tests/menu.sh
+```
+
+**Interface:**
+```
+==========================================
+       CC TP2 - Menu de Testes
+==========================================
+
+Escolha um teste para executar:
+
+  1) Bateria Baixa          (~10s)
+  2) Retransmissões UDP     (~30s + observação)
+  3) Telemetria Dinâmica    (~1-2 min)
+  4) Tipos de Missão        (variável)
+  5) Sem TelemetryStream    (~30s)
+
+  6) Teste Completo (4 rovers, todas features)
+
+  0) Sair
+
+Opção: _
+```
+
+### 7.5.5 Documentação Criada
+
+**Ficheiros:**
+- `tests/README.md`: Documentação completa de cada teste
+- `tests/menu.sh`: Menu interativo
+- `tests/test_*.sh`: Scripts individuais (5 testes)
+
+**Integrado no GUIA_UTILIZACAO.md:**
+- Secção "Opção A: Testes Compartimentalizados (RECOMENDADO)"
+- Secção "Opção B: Teste Manual Completo"
+- Exemplos práticos com os novos scripts
+
+### 7.5.6 Vantagens do Sistema
+
+**Comparação:**
+
+| Aspecto | Teste Completo | Testes Compartimentalizados |
+|---------|----------------|----------------------------|
+| Tempo total | 5-10 minutos | 2-3 minutos (todos) |
+| Foco | Todas features simultaneamente | Uma feature por teste |
+| Debug | Difícil isolar problema | Fácil identificar causa |
+| Reprodução | Difícil (muitas variáveis) | Fácil (teste isolado) |
+| Documentação | Implícita nos logs | Explícita em cada script |
+
+**Benefícios:**
+- ✓ **Rapidez:** 10-30s por teste vs 5-10min completo
+- ✓ **Clareza:** Cada teste documenta o que verificar
+- ✓ **Isolamento:** Problemas identificados rapidamente
+- ✓ **Reproduzibilidade:** Mesmas flags = mesmos resultados
+- ✓ **Facilidade:** Scripts executáveis, sem editar código
+
+### 7.5.7 Uso Recomendado
+
+**Para Avaliação Rápida (Professores):**
+1. Iniciar servidores: `python3 nave-mae/start_all_servers.py`
+2. Executar menu: `./tests/menu.sh`
+3. Escolher opções 1-5 sequencialmente
+4. **Tempo total:** ~2-3 minutos para validar todas as features principais
+
+**Para Demonstração Completa:**
+1. Iniciar 4 rovers normalmente (sem flags)
+2. Observar interação natural por 5-10 minutos
+3. Validar comportamento end-to-end
+
+**Para Debug:**
+1. Executar teste específico da feature com problema
+2. Observar logs focados
+3. Iterar rapidamente
+
+---
+
+*Fim da Fase 6*
+
+<div style="page-break-after: always;"></div>
+
 ## 8. Conclusões e Trabalho Futuro
 
 ### 8.1 Objectivos Alcançados

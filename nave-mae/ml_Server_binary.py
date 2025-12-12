@@ -16,7 +16,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-# Add parent directory to path for common module
+# Adicionar diretoria pai ao path para módulo common
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from mission_manager import MissionManager
@@ -398,7 +398,7 @@ class MissionLinkServer:
                     print(f"[ML Server] Tipo de mensagem desconhecido: {msg_type}")
             
             except KeyboardInterrupt:
-                print("\n[ML Server] Encerrando servidor...")
+                print("\n[ML Server] A encerrar servidor...")
                 break
             except Exception as e:
                 print(f"[ML Server] Erro: {e}")
@@ -407,7 +407,7 @@ class MissionLinkServer:
 
 
 def main():
-    """Entry point"""
+    """Ponto de entrada principal"""
     # Parse argumentos
     host = '0.0.0.0'
     port = ML_PORT
