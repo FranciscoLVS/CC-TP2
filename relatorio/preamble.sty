@@ -1,0 +1,112 @@
+% ARQUIVO: preamble.tex (ou preamble.sty)
+
+% --- Codificação e Língua ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+
+% --- Imagens e Gráficos ---
+\usepackage{graphicx}
+\usepackage{float}
+\graphicspath{{./imagens/}}
+
+% --- Matemática e Símbolos ---
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{textcomp}
+
+% --- Tabelas ---
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{longtable}
+
+% --- Formatação de Código (Listings) ---
+\usepackage{listings}
+\usepackage{xcolor}
+
+% Definição de cores
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\definecolor{eclipseBlue}{RGB}{42,0.0,255}
+\definecolor{eclipseGreen}{RGB}{63,127,95}
+\definecolor{eclipsePurple}{RGB}{127,0,85}
+
+% Estilo padrão (Python/Bash)
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    frame=single,
+    inputencoding=utf8,
+    extendedchars=true,
+    literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+             {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+             {à}{{\`a}}1 {ã}{{\~a}}1 {õ}{{\~o}}1 {ç}{{\c{c}}}1
+             {À}{{\`A}}1 {Ã}{{\~A}}1 {Õ}{{\~O}}1 {Ç}{{\c{C}}}1
+             {°}{{\textdegree}}1
+}
+
+\lstset{style=mystyle}
+
+% --- DEFINIÇÃO MANUAL DA LINGUAGEM JSON ---
+\lstdefinelanguage{json}{
+  basicstyle=\normalfont\ttfamily\footnotesize,
+  numbers=left,
+  numberstyle=\scriptsize,
+  stepnumber=1,
+  numbersep=8pt,
+  showstringspaces=false,
+  breaklines=true,
+  frame=lines,
+  backgroundcolor=\color{backcolour},
+  literate=
+   *{0}{{{\color{eclipseBlue}0}}}{1}
+    {1}{{{\color{eclipseBlue}1}}}{1}
+    {2}{{{\color{eclipseBlue}2}}}{1}
+    {3}{{{\color{eclipseBlue}3}}}{1}
+    {4}{{{\color{eclipseBlue}4}}}{1}
+    {5}{{{\color{eclipseBlue}5}}}{1}
+    {6}{{{\color{eclipseBlue}6}}}{1}
+    {7}{{{\color{eclipseBlue}7}}}{1}
+    {8}{{{\color{eclipseBlue}8}}}{1}
+    {9}{{{\color{eclipseBlue}9}}}{1}
+    {:}{{{\color{eclipseBlue}{:}}}}{1}
+    {,}{{{\color{eclipseBlue}{,}}}}{1}
+    {\{}{{{\color{eclipseBlue}{\{}}}}{1}
+    {\}}{{{\color{eclipseBlue}{\}}}}}{1}
+    {[}{{{\color{eclipseBlue}{[}}}}{1}
+    {]}{{{\color{eclipseBlue}{]}}}}{1},
+}
+
+% --- Links e Hiperligações ---
+\usepackage[hyphens]{url}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=blue,
+    pdftitle={Relatório Técnico},
+}
+
+% --- Listas e Enumerações ---
+\usepackage{enumitem}
+
+% --- Ajustes diversos para LNCS ---
+\newcommand{\sectionbreak}{\clearpage}

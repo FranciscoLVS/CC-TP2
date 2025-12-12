@@ -1,0 +1,9 @@
+% ARQUIVO: capitulos/02_fase1_preparacao.tex
+
+\section{Ambiente e Decisões Iniciais}
+
+\textbf{Tecnologias:} Python 3.10+ (socket, struct, threading, zlib, flask), CORE 9.x para emulação de rede.
+
+\textbf{Topologia:} 1 Nave-Mãe (10.0.0.1), 4 Satélites (routers), 4 Rovers (10.0.X.10) com degradação configurada (perda 25\%, latência 200ms).
+
+\textbf{Decisões:} Protocolo binário (struct) para 75\% economia de bandwidth vs JSON. ML single-threaded (UDP), TS multi-threaded (TCP), API em thread separada.

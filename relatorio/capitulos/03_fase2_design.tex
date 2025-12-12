@@ -1,0 +1,23 @@
+% ARQUIVO: capitulos/03_fase2_design.tex
+
+\section{Design dos Protocolos}
+
+\subsection{Visão Geral}
+
+Desenvolvemos dois protocolos: \textbf{MissionLink (ML)} sobre UDP para comandos críticos e \textbf{TelemetryStream (TS)} sobre TCP para dados contínuos, complementados por API HTTP REST.
+
+\subsection{MissionLink (ML) - UDP}
+
+\textbf{Formato:} Header 16B (\texttt{'!BI I 3s I'}): \texttt{msg\_type}(1B), \texttt{sequence}(4B), \texttt{checksum}(4B), \texttt{reserved}(3B), \texttt{length}(4B) + payload variável.
+
+\textbf{Tipos}: REQUEST\_MISSION, MISSION\_ASSIGNMENT (mission\_id, area, task\_type, duration), MISSION\_UPDATE (progress\%, position, battery), MISSION\_COMPLETE, ACK/NACK.
+
+\textbf{Mecanismos}: Retransmissões (5 tentativas, timeout 3s), deteção duplicados (janela 100 seq numbers), cache de respostas, validação CRC32.
+
+\subsection{TelemetryStream (TS) - TCP}
+
+Streaming contínuo (2s) de telemetria: posição, velocidade, bateria, temperatura. Servidor multi-threaded (1 thread/rover), reconexão automática. TCP escolhido por garantias nativas vs complexidade ACKs aplicacionais.
+
+\subsection{Decisões de Design}
+
+\textbf{Binário vs JSON:} 75\% economia bandwidth. \textbf{UDP para comandos:} controlo explícito timeouts. \textbf{TCP para streaming:} simplicidade. \textbf{CRC32:} 10x mais rápido que SHA-256, suficiente para não-criptográfico.

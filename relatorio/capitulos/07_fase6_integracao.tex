@@ -1,0 +1,44 @@
+% ARQUIVO: capitulos/07_fase6_integracao.tex
+
+\section{Integração e Testes no CORE}
+
+\subsection{Topologia de Rede}
+
+\begin{verbatim}
+Nave-Mãe (10.0.0.1) --- Switch --- Satélites (10.0.X.1)
+                                        |
+                                   Rovers (10.0.X.10)
+\end{verbatim}
+
+\textbf{Degradação Configurada:}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Link} & \textbf{Perda} & \textbf{Latência} & \textbf{Banda} \\ \hline
+Nave $\leftrightarrow$ Switch & 0\% & 5ms & 100 Mbps \\ \hline
+Switch $\leftrightarrow$ Satélites & 5\% & 50ms & 10 Mbps \\ \hline
+Satélites $\leftrightarrow$ Rovers & 25\% & 200ms & 1 Mbps \\ \hline
+\textbf{Total Rover-Nave} & \textbf{~30\%} & \textbf{~255ms} & \textbf{1 Mbps} \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Cenários de Teste e Resultados}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Cenário} & \textbf{Perda} & \textbf{Latência} & \textbf{Sucesso} & \textbf{Observações} \\ \hline
+Baseline & 0\% & 5ms & 100\% & Latência 10ms RTT, 0 retries \\ \hline
+4 Rovers & 0\% & 5ms & 100\% & 16 missões/30min, CPU 15\%, RAM 85MB \\ \hline
+Perda 35\% & 35\% & 200ms & 100\% & Taxa retry 33\%, duplicados detetados \\ \hline
+Perda 50\% & 50\% & 200ms & 100\% & 3.8 retries/msg, P95=9.5s, degradação gradual \\ \hline
+TCP TS & 25\% & 200ms & 100\% & Retransmissões automáticas, 0 reconexões \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Análise de Robustez}
+
+Sistema mantém 100\% sucesso até 50\% perda. Mecanismos validados: retransmissões (5 tentativas), deteção duplicados (janela 100), cache (evita reprocessamento). Limites: perda >50\% degrada performance 2x, latência >500ms requer ajuste timeout.

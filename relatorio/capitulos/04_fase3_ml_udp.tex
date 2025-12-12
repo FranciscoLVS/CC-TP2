@@ -1,0 +1,9 @@
+% ARQUIVO: capitulos/04_fase3_ml_udp.tex
+
+\section{Implementação MissionLink (UDP)}
+
+\textbf{Módulo Comum:} \texttt{constants.py} (MSG\_TYPES, NACK\_REASONS), \texttt{header.py} (pack/unpack), \texttt{encoding.py/decoding.py} (conversão Dict $\leftrightarrow$ Bytes).
+
+\textbf{Servidor:} Single-threaded UDP com estado: \texttt{received\_seq} (janela deslizante duplicados), \texttt{response\_cache} (retransmissões), \texttt{rover\_addresses} (mapeamento ID $\leftrightarrow$ IP).
+
+\textbf{Cliente:} \texttt{send\_with\_retry()} com 5 tentativas e timeout 3s. Ciclo: REQUEST $\to$ ASSIGNMENT $\to$ UPDATEs (25\%, 50\%, 75\%, 100\%) $\to$ COMPLETE.
