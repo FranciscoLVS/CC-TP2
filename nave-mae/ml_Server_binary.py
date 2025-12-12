@@ -387,9 +387,9 @@ class MissionLinkServer:
                     
                     # Se NACK for por bateria insuficiente, libertar rover imediatamente
                     if reason == "INSUFFICIENT_BATTERY" and rover_id:
-                        # Usar método correto para libertar rover
-                        freed = self.mission_manager.free_rover(rover_id)
-                        if freed:
+                        # Libertar rover da missão (simplesmente remover de active_missions)
+                        if rover_id in self.mission_manager.active_missions:
+                            del self.mission_manager.active_missions[rover_id]
                             print(f"[ML Server] {rover_id} libertado após NACK INSUFFICIENT_BATTERY")
                             # Atualizar tracking
                             if rover_id in self.rovers:
