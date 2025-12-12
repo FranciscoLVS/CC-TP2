@@ -20,8 +20,8 @@ class APIHandler(BaseHTTPRequestHandler):
     """Handler HTTP para requisições da API"""
     
     def log_message(self, format, *args):
-        """Sobrescrever log para formato customizado"""
-        print(f"[API] {self.address_string()} - {format % args}")
+        """Sobrescrever log para formato customizado (silenciado)"""
+        pass  # Silenciar logs HTTP
     
     def _set_headers(self, status=200):
         """Configurar headers HTTP"""
@@ -68,7 +68,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 self._send_error_json(f"Endpoint not found: {path}", 404)
         
         except Exception as e:
-            print(f"[API] Erro ao processar {path}: {e}")
+            # Silenciar erro
             self._send_error_json(str(e), 500)
     
     def handle_status(self):
@@ -288,7 +288,7 @@ class APIServer:
         self.server.start_time = self.start_time
         self.server.requests_served = self.requests_served
         
-        print(f"[API] HTTP REST Server inicializado em {host}:{port}")
+        # Servidor inicializado silenciosamente
     
     def start(self):
         """Iniciar servidor em thread separada"""
@@ -300,7 +300,6 @@ class APIServer:
     def stop(self):
         """Parar servidor HTTP"""
         if self.running:
-            print("[API] A encerrar servidor HTTP...")
             self.running = False
             try:
                 self.server.shutdown()
@@ -309,23 +308,9 @@ class APIServer:
                 pass
             if self.thread and self.thread.is_alive():
                 self.thread.join(timeout=2.0)
-            print("[API] Servidor HTTP encerrado")
     
     def run(self):
-        """Iniciar servidor HTTP"""
-        print("\n" + "=" * 70)
-        print("API OBSERVATION SERVER ATIVO (HTTP REST + JSON)")
-        print("=" * 70)
-        print(f"Bind: {self.host}:{self.port} (HTTP)")
-        print(f"Endpoints disponíveis:")
-        print(f"  GET /status              - Estado geral do sistema")
-        print(f"  GET /rovers              - Lista de rovers ativos")
-        print(f"  GET /telemetry/<id>      - Telemetria atual de um rover")
-        print(f"  GET /missions            - Missões (fila, ativas, completas)")
-        print("=" * 70)
-        print()
-        print("[API] A aguardar requisições HTTP...\n")
-        
+        """Iniciar servidor HTTP (silencioso)"""
         try:
             # serve_forever() bloqueia até shutdown() ser chamado de outra thread
             self.server.serve_forever()

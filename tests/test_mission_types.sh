@@ -25,6 +25,7 @@ echo ""
 echo "Pressione ENTER para iniciar o teste..."
 read
 
-cd /tmp/cc-trabalho || cd "$(dirname "$0")/.."
+# Navegar para a raiz do projeto
+cd "$(dirname "$0")/.." || exit 1
 
 python3 rover/ml_Client_binary.py R-TEST 10.0.10.20 5000 6000

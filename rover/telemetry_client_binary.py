@@ -138,7 +138,7 @@ class TelemetryClient:
     
     def run_loop(self):
         """Loop principal de envio de telemetria (executa em thread)"""
-          print(f"[{self.rover_sim.rover_id}] TelemetryStream thread iniciada (intervalo: {self.interval}s, protocolo: BINARIO)")
+        print(f"[{self.rover_sim.rover_id}] TelemetryStream thread iniciada (intervalo: {self.interval}s, protocolo: BINARIO)")
 
         while self.running:
             if not self.connected:

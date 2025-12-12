@@ -24,7 +24,8 @@ echo ""
 echo "Pressione ENTER para iniciar o teste..."
 read
 
-cd /tmp/cc-trabalho || cd "$(dirname "$0")/.."
+# Navegar para a raiz do projeto
+cd "$(dirname "$0")/.." || exit 1
 
 echo ""
 echo "Rover iniciado. Configure packet loss no CORE agora."
