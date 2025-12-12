@@ -18,12 +18,12 @@ class RoverSimulator:
     """Simulador de Rover com bateria, GPS e execução de missões"""
     
     # Configurações de bateria por tipo de missão (% por segundo)
-    # MODO TESTE: Ajustado para que todas as missões sejam possíveis com 100% bateria
+    # BALANCEADO PARA DEMO 10min: 2-3 missões antes de recarregar
     BATTERY_DRAIN = {
-        "CAPTURE_IMAGE": 1.0,      # 1% por segundo (30s = 30% bateria) - Leve
-        "COLLECT_SAMPLE": 1.2,     # 1.2% por segundo (40s = 48% bateria) - Média
-        "MEASURE_RADIATION": 0.8,  # 0.8% por segundo (50s = 40% bateria) - Leve
-        "PATROL_AREA": 1.5         # 1.5% por segundo (60s = 90% bateria) - Pesada
+        "CAPTURE_IMAGE": 0.50,     # 0.5% por segundo (30s = 15% bateria) - Leve
+        "COLLECT_SAMPLE": 0.60,    # 0.6% por segundo (40s = 24% bateria) - Média
+        "MEASURE_RADIATION": 0.40, # 0.4% por segundo (50s = 20% bateria) - Leve
+        "PATROL_AREA": 0.70        # 0.7% por segundo (60s = 42% bateria) - Pesada
     }
     
     # Estados possíveis
@@ -47,7 +47,7 @@ class RoverSimulator:
         # Bateria
         self.battery = initial_battery
         self.battery_min = 20.0  # Mínimo antes de recarregar
-        self.charging_rate = 5.0  # % por segundo ao carregar
+        self.charging_rate = 10.0  # % por segundo ao carregar (10s para recarregar totalmente)
         
         # GPS (posição fake)
         self.position = list(initial_position)  # [x, y]

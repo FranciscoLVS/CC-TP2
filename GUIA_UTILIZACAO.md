@@ -103,16 +103,16 @@ No terminal do node ground-control em CORE:
 cd /tmp/cc-trabalho
 
 # Observar estado do sistema
-python3 ground-control/gc_client_http.py --host 10.0.10.20 --status
+python3 ground-control/gc_client_http.py --host 10.0.5.21 --status
 
 # Listar rovers ativos
-python3 ground-control/gc_client_http.py --host 10.0.10.20 --rovers
+python3 ground-control/gc_client_http.py --host 10.0.5.21 --rovers
 
 # Ver telemetria de um rover
-python3 ground-control/gc_client_http.py --host 10.0.10.20 --telemetry R-001
+python3 ground-control/gc_client_http.py --host 10.0.5.21 --telemetry R-001
 
 # Listar missoes
-python3 ground-control/gc_client_http.py --host 10.0.10.20 --missions
+python3 ground-control/gc_client_http.py --host 10.0.5.21 --missions
 ```
 
 ### Passo 5: Criar Missoes (opcional, manual)
@@ -120,7 +120,7 @@ python3 ground-control/gc_client_http.py --host 10.0.10.20 --missions
 Para testar, pode enviar HTTP POST diretamente:
 
 ```bash
-curl -X POST http://10.0.10.20:8080/missions \
+curl -X POST http://10.0.5.21:8080/missions \
   -H "Content-Type: application/json" \
   -d '{
     "type": "CAPTURE_IMAGE",
@@ -147,7 +147,7 @@ cd /tmp/cc-trabalho
 ./tests/test_low_battery.sh
 ```
 
-**Verifica**: Rover com bateria a 30% entra em CHARGING, recarrega a 5%/s até 50%, depois volta a IDLE.
+**Verifica**: Rover com bateria a 30% entra em CHARGING, recarrega a 10%/s até 100%, depois volta a IDLE.
 
 **Tempo**: ~10 segundos
 
@@ -176,32 +176,10 @@ cd /tmp/cc-trabalho
 **Nota**: Usar Ground Control em loop para monitorizar:
 ```bash
 while true; do
-  python3 ground-control/gc_client_http.py --host 10.0.10.20 --telemetry R-TEST
+  python3 ground-control/gc_client_http.py --host 10.0.5.21 --telemetry R-TEST
   sleep 2
 done
 ```
-
-#### 4. Tipos de Missão (Drenagem Diferenciada)
-
-```bash
-cd /tmp/cc-trabalho
-./tests/test_mission_types.sh
-```
-
-**Verifica**: Diferentes missões drenam bateria a taxas diferentes (1.0% a 1.5%/s).
-
-**Tempo**: Variável conforme missões atribuídas
-
-#### 5. Sem TelemetryStream (Só MissionLink)
-
-```bash
-cd /tmp/cc-trabalho
-./tests/test_no_telemetry.sh
-```
-
-**Verifica**: Rover funciona apenas com UDP (sem TCP), provando independência dos protocolos.
-
-**Tempo**: ~30 segundos
 
 ---
 
@@ -273,7 +251,7 @@ python3 rover/ml_Client_binary.py R-004 10.0.10.20 5000 6000
 # Terminal 6: Ground Control (monitorização)
 cd /tmp/cc-trabalho
 while true; do
-  python3 ground-control/gc_client_http.py --host 10.0.10.20 --status
+  python3 ground-control/gc_client_http.py --host 10.0.5.21 --status
   sleep 5
 done
 ```
@@ -333,7 +311,7 @@ ip addr show
 **Solucao**:
 ```bash
 # Testar conectividade
-curl http://10.0.10.20:8080/status
+curl http://10.0.5.21:8080/status
 
 # Verificar se API esta a correr no mothership
 ps aux | grep api_server
@@ -343,6 +321,6 @@ ps aux | grep api_server
 
 **Causa**: Bateria muito baixa para aceitar missoes
 
-**Solucao**: Esperar ate bateria >= 50% (rovers recarregam a 5%/s)
+**Solucao**: Esperar ate bateria >= 50% (rovers recarregam a 10%/s, ~10 segundos total)
 
 ---

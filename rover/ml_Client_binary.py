@@ -247,7 +247,7 @@ class MissionLinkClient:
                 battery_drain_rate = RoverSimulator.BATTERY_DRAIN.get(mission_type, 0.05)
                 battery_required = battery_drain_rate * mission_duration
                 current_battery = self.simulator.battery
-                safety_margin = 5.0
+                safety_margin = 3.0  # 3% margem de segurança (reduzida para demo)
                 battery_needed = battery_required + safety_margin
                 
                 # Verificar se tem bateria suficiente
