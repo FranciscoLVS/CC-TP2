@@ -33,5 +33,3 @@ Thumbs.db
 tests/results/
 tests/*.log
 
-# PDFs grandes (já tens local, não precisa no Git)
-*.pdf
