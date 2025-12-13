@@ -79,23 +79,23 @@
 
 \section{Introdução}
 
-No âmbito da unidade curricular de Comunicações por Computador, desenvolvemos um sistema de comunicação distribuído que simula uma missão espacial marciana. Este sistema coordena múltiplos rovers na superfície através de uma Nave-Mãe em órbita, enfrentando desafios reais como latências elevadas (200-350ms), perda de pacotes (até 8\%) e uma largura de banda limitada (5-10 Mbps).
+No âmbito da unidade curricular de Comunicações por Computador, desenvolvemos um sistema de comunicação distribuído que simula uma missão espacial. Este sistema coordena múltiplos rovers na superfície de um planeta através de uma Nave-Mãe em órbita, enfrentando desafios reais como latências elevadas, perda de pacotes, e uma largura de banda limitada, como ficou definido na topologia implementada.
 
 \subsection{Objetivos}
 
-O trabalho implementa três componentes principais:
+Este trabalho que desenvolvemos implementa três componentes principais:
 
 \begin{enumerate}
-    \item \textbf{MissionLink (ML)} - Protocolo sobre UDP para comandos de missão com mecanismos de confiabilidade implementados na camada aplicacional
-    \item \textbf{TelemetryStream (TS)} - Protocolo sobre TCP para telemetria contínua dos rovers
-    \item \textbf{API de Observação} - Interface HTTP REST para monitorização em tempo real
+    \item \textbf{MissionLink (ML)} - Em que tivemos de desenvolver uns protocolos sobre o UDP para os comandos de missão com mecanismos de confiabilidade implementados na camada aplicacional.
+    \item \textbf{TelemetryStream (TS)} - Um Protocolo sobre TCP para telemetria contínua dos rovers para a nave-mãe.
+    \item \textbf{API de Observação} - Uma interface HTTP REST para a monitorização em tempo real de dados do sistema
 \end{enumerate}
 
 \subsection{Ambiente de Testes}
 
-Utilizamos o emulador de redes \textbf{CORE} (Common Open Research Emulator) para simular condições realistas de comunicação espacial. A topologia implementada é representada na Figura \ref{fig:topology}.
+Utilizámos o \textbf{CORE} para simular condições realistas da comunicação espacial. Inicialmente pensámos em utilizar um docker mas como no primeiro trabalho tivemos alguns problemas, decidimos trabalhar com o core, que já tinha sido utilizado no ano passado em outra cadeira. A topologia que montámos e foi implementada é representada na Figura \ref{fig:topology}.
 
-\begin{figure}[H]
+\begin{figure}[!h]
 \centering
 \begin{tikzpicture}[node distance=2.5cm,
     ground/.style={rectangle, draw, fill=gray!30, text width=2.8cm, align=center, rounded corners, minimum height=1.2cm},
@@ -146,29 +146,29 @@ Utilizamos o emulador de redes \textbf{CORE} (Common Open Research Emulator) par
 \label{fig:topology}
 \end{figure}
 
-\textbf{Condições de Rede Simuladas:} A topologia implementada reflete fielmente as condições adversas típicas de comunicações espaciais. Os links entre satélites e o switch central apresentam uma latência de 150ms, uma largura de banda de 10 Mbps, e uma taxa de erro de 3\%, com um jitter de 20ms. Os links entre rovers e satélites possuem uma latência de 100ms, uma largura de banda de 5 Mbps, uma taxa de erro de 5\%, e um jitter de 15ms.
+\textbf{Condições de Rede Simuladas:} A topologia que implentámos reflete as condições adversas típicas de comunicações espaciais que nos tinham sido pedidas no enunciado. Os links entre satélites e o switch central apresentam uma latência de 150ms, uma largura de banda de 10 Mbps, com um jitter de 20ms. Já os links entre rovers e satélites possuem uma latência de 100ms, uma largura de banda de 5 Mbps, uma taxa de erro de 5\%, e um jitter de 15ms.
 
-O link direto entre Ground-Control e Nave-Mãe possui características superiores: latência de apenas 30ms, largura de banda de 100 Mbps, taxa de erro de 0.5\%, e jitter de 5ms. Esta separação permite que a monitorização não seja afetada pelas condições adversas das comunicações espaciais.
+O link direto entre Ground-Control e Nave-Mãe possui umas características superiores. Tem uma latência de apenas 30ms, largura de banda de 100 Mbps, e jitter de 5ms. Esta separação permitiu-nos que a monitorização não fosse afetada pelas condições adversas das comunicações espaciais.
 
 \subsection{Decisões Arquiteturais}
 
 O enunciado do trabalho definiu claramente a estrutura dos protocolos a implementar, estabelecendo requisitos específicos que orientaram o nosso desenvolvimento.
 
-\textbf{Formato Binário:} Optámos por um formato binário utilizando \texttt{struct.pack} do Python para todas as mensagens. Esta escolha resulta numa redução significativa no tamanho das mensagens (60-70\% comparado com JSON), um fator crítico num ambiente com largura de banda limitada. O trade-off é uma menor legibilidade durante o desenvolvimento.
+\textbf{Formato Binário:} Optámos por um formato binário utilizando \texttt{struct.pack} do Python para todas as mensagens. Esta escolha resultou numa redução significativa no tamanho das mensagens, comparado com JSON (implementado inicialmente para facilitar o desenvolvimento), um fator crítico num ambiente com largura de banda limitada. O trade-off foi uma menor legibilidade durante o desenvolvimento.
 
-\textbf{MissionLink sobre UDP:} Conforme especificado no enunciado, o protocolo de comandos foi implementado sobre UDP. Isto obrigou-nos a desenvolver alguns mecanismos de confiabilidade na camada aplicacional, incluindo retransmissões, controlo de sequência e validação de integridade. Esta abordagem proporcionou-nos um controlo total sobre o comportamento das retransmissões e dos timeouts.
+\textbf{MissionLink sobre UDP:} Conforme especificado no enunciado, o protocolo de comandos foi implementado sobre o UDP. Isto obrigou-nos a desenvolver alguns mecanismos de confiabilidade na camada aplicacional, incluindo retransmissões, controlo de sequência e validação de integridade. Esta abordagem proporcionou-nos um controlo total sobre o comportamento das retransmissões e dos timeouts.
 
 \textbf{TelemetryStream sobre TCP:} O enunciado especificou que a telemetria deveria usar TCP. Esta escolha simplificou significativamente a implementação, aproveitando as garantias nativas do TCP (ordenação, controlo de fluxo, retransmissão automática). O comportamento de Head-of-Line Blocking é uma característica intrínseca do TCP.
 
-\textbf{Validação CRC32:} Decidimos incluir validação CRC32 em ambos os protocolos como camada adicional de proteção. Esta escolha garante detecção de erros mesmo em cenários onde os checksums nativos dos protocolos possam falhar. O overhead de 4 bytes por mensagem é mínimo.
+\textbf{Validação CRC32:} Decidimos incluir validação CRC32 em ambos os protocolos como camada adicional de proteção. Esta escolha garantiu-nos uma deteção de erros mesmo em cenários onde os checksums nativos dos protocolos pudessem falhar. O overhead de 4 bytes por mensagem é mínimo.
 
 \section{Protocolo MissionLink (UDP)}
 
 \subsection{Design e Arquitetura}
 
-O MissionLink opera sobre UDP na porta 5000, implementando alguns mecanismos de confiabilidade na camada aplicacional que compensam a natureza não-confiável do protocolo de transporte subjacente. O sistema implementa as retransmissões automáticas até ao máximo de 5 tentativas, cada uma com um timeout de 3 segundos, garantindo que os comandos críticos não se perdem mesmo com taxas de erro de 5\%.
+O MissionLink opera sobre UDP na porta 5000, implementando alguns mecanismos de confiabilidade na camada aplicacional que compensam a natureza não-confiável do protocolo de transporte subjacente. O sistema implementa as retransmissões automáticas até ao máximo de 5 tentativas, cada uma com um timeout de 3 segundos, garantindo que os comandos de missão não se perdessem mesmo com taxas de erro de 5\%.
 
-Para detetar e eliminar os duplicados, utilizamos um número de sequência (\texttt{seq\_num}) de 16 bits que varia entre 0 e 65535 com wrap-around automático. A validação de integridade é assegurada através do CRC32 calculado sobre todo o pacote. Adicionalmente, implementámos uma verificação prévia de bateria antes de aceitar as missões, evitando situações em que um rover aceita uma tarefa sem energia suficiente para completá-la.
+Para detetar e eliminar os duplicados, utilizamos um número de sequência (\texttt{seq\_num}) de 16 bits que varia entre 0 e 65535 com wrap-around automático. A validação de integridade foi assim assegurada através do CRC32 calculado sobre todo o pacote. Adicionalmente, implementámos uma verificação prévia de bateria antes de aceitar as missões, evitando situações em que um rover aceita uma tarefa sem energia suficiente para completá-la.
 
 \subsection{Formato das Mensagens}
 
@@ -352,7 +352,7 @@ def can_accept_mission(self, mission_type, duration):
 
 \subsection{Design e Arquitetura}
 
-O TelemetryStream opera sobre TCP (porta 6000) aproveitando todas as garantias nativas do protocolo:
+O TelemetryStream opera sobre TCP (porta 6000) aproveitando todas as garantias nativas do protocolo que foram dadas nas aulas teóricas e abordadas no primeiro trabalho prático:
 
 \textbf{Características:}
 \begin{itemize}
@@ -442,15 +442,15 @@ class TelemetryStreamClient:
 
 \subsection{Head-of-Line Blocking no TCP}
 
-Em cenários com perda de pacotes (5\% nos links rover-satélite), verificamos que ocorrem telemetrias que chegam em bursts com gaps temporais significativos. Este fenómeno ocorre porque o TCP bloqueia a entrega de pacotes subsequentes enquanto retransmite um pacote perdido, um comportamento conhecido como Head-of-Line Blocking.
+Em cenários com perda de pacotes (5\% nos links rover-satélite), verificamos que ocorrem telemetrias que chegam em bursts com gaps temporais significativos. Este fenómeno deu-se devido ao comportamento do TCP, que bloqueia a entrega de pacotes subsequentes enquanto retransmite um pacote perdido, um comportamento conhecido como Head-of-Line Blocking.
 
-Consideremos um exemplo prático: se a Telemetria \#1 é perdida no instante t=0s, as telemetrias \#2 e \#3 enviadas em t=2s e t=4s ficam em buffer no recetor aguardando. Apenas quando a \#1 é retransmitida com sucesso (tipicamente após o RTO expirar em t=5s), a aplicação recebe todas as três telemetrias simultaneamente em t=6s. Este é o comportamento esperado do TCP, que garante uma entrega ordenada ao custo de uma latência variável.
+Aqui temos um exemplo prático: se a Telemetria \#1 é perdida no instante t=0s, as telemetrias \#2 e \#3 enviadas em t=2s e t=4s ficam em buffer no recetor à espera. Apenas quando a \#1 é retransmitida com sucesso (tipicamente após o RTO expirar em t=5s), a aplicação recebe todas as três telemetrias simultaneamente em t=6s. Este é o comportamento esperado do TCP, que garante uma entrega ordenada ao custo de uma latência variável.
 
 \section{API de Observação}
 
 \subsection{Design e Arquitetura}
 
-A API expõe uma interface HTTP REST na porta 8080 que agrega dados de ambos os protocolos (ML + TS) numa visão unificada do sistema. A API utiliza HTTP/1.1 REST com um formato JSON para as respostas, permitindo uma fácil integração com aplicações web. O CORS está habilitado para um acesso direto via browser, e os dados são atualizados dinamicamente conforme chegam dos protocolos subjacentes.
+A API que desenvolvemos expõe uma interface HTTP REST na porta 8080 que agrega dados de ambos os protocolos (ML + TS) numa visão unificada do sistema. A API utiliza HTTP/1.1 REST com um formato JSON para as respostas, permitindo então uma fácil integração com aplicações web. Os dados são atualizados dinamicamente conforme chegam dos protocolos subjacentes.
 
 \subsection{Endpoints Definidos}
 
@@ -652,18 +652,15 @@ PATROL\_AREA & 60s & 42.0\% & 0.70 \\ \bottomrule
 \textbf{Rovers Ativos} & \textbf{CPU Nave-Mãe} & \textbf{Memória} & \textbf{Latência Média} \\ \midrule
 1 & 5\% & 45 MB & 305ms \\
 2 & 8\% & 52 MB & 312ms \\
-4 & 15\% & 68 MB & 328ms \\
-8 & 28\% & 95 MB & 350ms \\
-16 & 52\% & 145 MB & 410ms \\ \bottomrule
+4 & 15\% & 68 MB & 328ms \\ \bottomrule
 \end{tabular}
 \caption{Escalabilidade do sistema com múltiplos rovers}
 \end{table}
 
 \textbf{Análise:}
 \begin{itemize}
-    \item Sistema escala linearmente até 8 rovers
-    \item Degradação suave com 16 rovers (ainda operacional)
-    \item Gargalo: threads Python (GIL) no processamento de telemetria
+    \item Sistema escala linearmente até 4 rovers, que foi até onde testámos
+    \item Gargalo: threads Python no processamento de telemetria
     \item Melhoria possível: usar \texttt{asyncio} em vez de threads
 \end{itemize}
 
@@ -683,9 +680,7 @@ A implementação paralela de protocolos sobre UDP e TCP permitiu-nos observar d
 \textbf{Jitter} & Baixo (controlado) & Alto (retrans. TCP) \\
 \textbf{Overhead} & 28 bytes + UDP (8) & 28 bytes + TCP (40) \\
 \textbf{Controlo} & Manual completo & Automático TCP \\
-\textbf{Complexidade} & Alta (retrans. manual) & Baixa (TCP nativo) \\
-\textbf{Bursts} & Não ocorrem & Ocasionais (HoL) \\
-\textbf{Adequação} & Comandos críticos & Dados contínuos \\ \bottomrule
+\textbf{Complexidade} & Alta (retrans. manual) & Baixa (TCP nativo) \\ \bottomrule
 \end{tabular}
 \caption{Comparação prática entre implementações UDP e TCP}
 \end{table}
@@ -750,13 +745,13 @@ A implementação paralela de protocolos sobre UDP e TCP permitiu-nos observar d
 \subsection{Potenciais Melhorias}
 
 \subsubsection{Compressão de Dados}
-\textbf{Proposta:} Comprimir payloads com zlib para reduzir largura de banda.
+\textbf{Proposta:} Comprimir payloads com a lib \texttt{zlib} para reduzir largura de banda.
 
-\textbf{Benefício:} Redução de 40-60\% no tamanho de telemetrias.
+\textbf{Benefício:} Redução no tamanho das telemetrias enviadas.
 
-\textbf{Trade-off:} Aumenta CPU em ~10-15\%, latência adicional de 5-10ms.
+\textbf{Trade-off:} Aumenta a utilização do CPU, o que provoca uma latênca adicional.
 
-\textbf{Justificação:} Valeria a pena em cenários com largura de banda muito limitada ($<1$ Mbps).
+\textbf{Justificação:} Valeria a pena em cenários com largura de banda mais limitada.
 
 
 
@@ -768,27 +763,27 @@ Este trabalho permitiu-nos implementar e testar um sistema completo de comunica�
 
 \subsection{Desenvolvimento do Projeto}
 
-A implementação dos três protocolos revelou-se um desafio interessante. No protocolo MissionLink, a construção manual de mecanismos de confiabilidade sobre UDP exigiu uma atenção especial à gestão de timeouts, retransmissões e ao sequenciamento de mensagens. A validação de integridade com CRC32 e o sistema de ACK/NACK garantiram uma taxa de sucesso de 100\% em testes com até 5\% de perda de pacotes.
+A implementação dos três protocolos revelou-se um desafio interessante. No protocolo MissionLink, a construção manual de mecanismos de confiabilidade sobre UDP exigiu uma atenção especial à gestão de timeouts, retransmissões e ao sequenciamento de mensagens. A validação de integridade com CRC32 e o sistema de ACK/NACK garantiram uma boa taxe de sucesso em testes com uma considerável quantidade de perda de pacotes.
 
-O TelemetryStream, implementado sobre TCP, beneficiou das garantias nativas do protocolo, simplificando significativamente a implementação. No entanto, verificámos que ocorreu o fenómeno de Head-of-Line Blocking em condições de rede degradadas, resultando em bursts ocasionais de telemetria. Esta experiência ilustrou diretamente o trade-off entre simplicidade de implementação e controlo fino sobre o comportamento do sistema.
+O TelemetryStream, implementado sobre TCP, beneficiou das garantias nativas do protocolo, simplificando significativamente a nossa implementação. No entanto, verificámos que ocorreu o fenómeno de Head-of-Line Blocking em condições de rede degradadas, que já explicamos em cima, que resultou em bursts ocasionais de telemetria. Esta experiência ilustrou diretamente o trade-off entre simplicidade de implementação e controlo sobre o comportamento do sistema.
 
-A API de Observação integrou ambos os protocolos numa interface HTTP REST unificada, permitindo monitorização em tempo real do estado dos rovers e das missões. Esta camada de abstração foi essencial durante o desenvolvimento e testes, facilitando o debugging e a validação do sistema.
+A API de Observação integrou ambos os protocolos numa interface HTTP REST unificada, permitindo-nos monitorizar em tempo real o estado dos rovers e das missões. Esta camada de abstração foi essencial durante o desenvolvimento e testes, pois facilitou o debugging e a validação do sistema.
 
 \subsection{Principais Dificuldades}
 
-A principal dificuldade encontrada foi garantir a sincronização correta entre múltiplos rovers e a nave-mãe num ambiente concorrente. A gestão de estado partilhado entre threads exigiu um uso cuidadoso de locks para evitar race conditions. Além disso, verificámos que a validação do sistema em condições de rede adversas revelou alguns bugs subtis que apenas se manifestaram com taxas de perda elevadas.
+A principal dificuldade encontrada foi garantir a sincronização correta entre múltiplos rovers e a nave-mãe num ambiente concorrente. A gestão de estado partilhado entre as threads exigiu-nos um uso cuidadoso de locks para evitar race conditions. Além disso, verificámos que a validação do sistema em condições de rede adversas revelou alguns bugs subtis que apenas se manifestaram com taxas de perda elevadas.
 
-Outro desafio foi o trabalho com o emulador CORE. Apesar de ser uma ferramenta poderosa para simular topologias de rede complexas, a configuração inicial e o debugging de problemas de conectividade exigiram tempo considerável. A documentação limitada para casos avançados tornou este processo mais desafiante.
+Outro desafio foi o trabalho com o emulador CORE. Apesar de ser uma boa ferramenta para simular topologias de rede complexas, a configuração inicial e o debugging de problemas de conectividade exigiram tempo considerável. A documentação também era limitada para casos avançados, o que tornou este processo mais desafiante.
 
-O formato binário das mensagens também apresentou dificuldades específicas. O uso de \texttt{struct.pack/unpack} em Python exigiu atenção rigorosa à ordenação de bytes (network byte order) e ao padding de strings, sendo que erros nesta área causaram falhas silenciosas difíceis de diagnosticar.
+O formato binário das mensagens também apresentou dificuldades específicas. O uso de \texttt{struct.pack/unpack} em Python exigiu atenção rigorosa à ordenação de bytes e ao padding de strings, sendo que erros nesta área causaram  algumas falhas durante o desenvolvimento difícies de diagnosticar.
 
 \subsection{Resultados Obtidos}
 
-O sistema final demonstrou robustez em testes com múltiplos rovers e condições de rede adversas. Os três protocolos implementados funcionaram de forma coordenada, permitindo o controlo remoto de rovers, a recolha contínua de telemetria, e a monitorização do sistema através da API REST.
+O nosso sistema final demonstrou uma robustez em testes com múltiplos rovers e condições de rede adversas. Os três protocolos implementados funcionaram de forma coordenada, permitindo o controlo remoto de rovers, a recolha contínua de telemetria, e a monitorização do sistema através da API REST.
 
 Os testes realizados validaram o comportamento esperado: o protocolo MissionLink manteve uma alta confiabilidade mesmo com 5\% de perda de pacotes, o TelemetryStream garantiu a entrega ordenada de dados contínuos, e a API REST forneceu uma visibilidade instantânea sobre o estado do sistema. As limitações identificadas, como o timeout fixo no MissionLink e o Head-of-Line Blocking no TelemetryStream, são inerentes às escolhas de design impostas pelo enunciado.
 
-Em suma, este projeto proporcionou uma experiência prática valiosa na implementação de protocolos de comunicação e no desenvolvimento de sistemas distribuídos em ambientes com restrições de rede. As dificuldades encontradas e superadas contribuíram significativamente para uma compreensão mais profunda dos conceitos teóricos estudados na unidade curricular.
+Em suma, este projeto proporcionou-nos uma experiência prática valiosa na implementação de protocolos de comunicação e no desenvolvimento de sistemas distribuídos em ambientes com restrições de rede. As dificuldades encontradas e superadas contribuíram significativamente para uma compreensão mais profunda dos conceitos teóricos estudados nesta unidade curricular.
 
 \begin{thebibliography}{9}
 
