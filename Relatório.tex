@@ -764,31 +764,31 @@ A implementação paralela de protocolos sobre UDP e TCP permitiu-nos observar d
 
 \section{Conclusões}
 
-Este trabalho permite-nos implementar e testar um sistema completo de comunicação para rovers marcianos, enfrentando os desafios típicos de redes com condições adversas. O sistema desenvolvido cumpre todos os requisitos do enunciado, integrando três protocolos complementares: o MissionLink (UDP) para comandos críticos, o TelemetryStream (TCP) para dados contínuos, e uma API REST para a observação em tempo real.
+Este trabalho permitiu-nos implementar e testar um sistema completo de comunicação para rovers marcianos, enfrentando os desafios típicos de redes com condições adversas. O sistema desenvolvido cumpriu todos os requisitos do enunciado, integrando três protocolos complementares: o MissionLink (UDP) para comandos críticos, o TelemetryStream (TCP) para dados contínuos, e uma API REST para a observação em tempo real.
 
 \subsection{Desenvolvimento do Projeto}
 
-A implementação dos três protocolos revela-se um desafio interessante. No protocolo MissionLink, a construção manual de mecanismos de confiabilidade sobre UDP exige uma atenção especial à gestão de timeouts, retransmissões e ao sequenciamento de mensagens. A validação de integridade com CRC32 e o sistema de ACK/NACK garantem uma taxa de sucesso de 100\% em testes com até 5\% de perda de pacotes.
+A implementação dos três protocolos revelou-se um desafio interessante. No protocolo MissionLink, a construção manual de mecanismos de confiabilidade sobre UDP exigiu uma atenção especial à gestão de timeouts, retransmissões e ao sequenciamento de mensagens. A validação de integridade com CRC32 e o sistema de ACK/NACK garantiram uma taxa de sucesso de 100\% em testes com até 5\% de perda de pacotes.
 
-O TelemetryStream, implementado sobre TCP, beneficia das garantias nativas do protocolo, simplificando significativamente a implementação. No entanto, verificamos que ocorre o fenómeno de Head-of-Line Blocking em condições de rede degradadas, resultando em bursts ocasionais de telemetria. Esta experiência ilustra diretamente o trade-off entre simplicidade de implementação e controlo fino sobre o comportamento do sistema.
+O TelemetryStream, implementado sobre TCP, beneficiou das garantias nativas do protocolo, simplificando significativamente a implementação. No entanto, verificámos que ocorreu o fenómeno de Head-of-Line Blocking em condições de rede degradadas, resultando em bursts ocasionais de telemetria. Esta experiência ilustrou diretamente o trade-off entre simplicidade de implementação e controlo fino sobre o comportamento do sistema.
 
-A API de Observação integra ambos os protocolos numa interface HTTP REST unificada, permitindo monitorização em tempo real do estado dos rovers e das missões. Esta camada de abstração é essencial durante o desenvolvimento e testes, facilitando o debugging e a validação do sistema.
+A API de Observação integrou ambos os protocolos numa interface HTTP REST unificada, permitindo monitorização em tempo real do estado dos rovers e das missões. Esta camada de abstração foi essencial durante o desenvolvimento e testes, facilitando o debugging e a validação do sistema.
 
 \subsection{Principais Dificuldades}
 
-A principal dificuldade encontrada é garantir a sincronização correta entre múltiplos rovers e a nave-mãe num ambiente concorrente. A gestão de estado partilhado entre threads exige um uso cuidadoso de locks para evitar race conditions. Além disso, verificamos que a validação do sistema em condições de rede adversas revela alguns bugs subtis que apenas se manifestam com taxas de perda elevadas.
+A principal dificuldade encontrada foi garantir a sincronização correta entre múltiplos rovers e a nave-mãe num ambiente concorrente. A gestão de estado partilhado entre threads exigiu um uso cuidadoso de locks para evitar race conditions. Além disso, verificámos que a validação do sistema em condições de rede adversas revelou alguns bugs subtis que apenas se manifestaram com taxas de perda elevadas.
 
-Outro desafio é o trabalho com o emulador CORE. Apesar de ser uma ferramenta poderosa para simular topologias de rede complexas, a configuração inicial e o debugging de problemas de conectividade exigem tempo considerável. A documentação limitada para casos avançados torna este processo mais desafiante.
+Outro desafio foi o trabalho com o emulador CORE. Apesar de ser uma ferramenta poderosa para simular topologias de rede complexas, a configuração inicial e o debugging de problemas de conectividade exigiram tempo considerável. A documentação limitada para casos avançados tornou este processo mais desafiante.
 
-O formato binário das mensagens também apresenta dificuldades específicas. O uso de \texttt{struct.pack/unpack} em Python exige atenção rigorosa à ordenação de bytes (network byte order) e ao padding de strings, sendo que erros nesta área causam falhas silenciosas difíceis de diagnosticar.
+O formato binário das mensagens também apresentou dificuldades específicas. O uso de \texttt{struct.pack/unpack} em Python exigiu atenção rigorosa à ordenação de bytes (network byte order) e ao padding de strings, sendo que erros nesta área causaram falhas silenciosas difíceis de diagnosticar.
 
 \subsection{Resultados Obtidos}
 
-O sistema final demonstra robustez em testes com múltiplos rovers e condições de rede adversas. Os três protocolos implementados funcionam de forma coordenada, permitindo o controlo remoto de rovers, a recolha contínua de telemetria, e a monitorização do sistema através da API REST.
+O sistema final demonstrou robustez em testes com múltiplos rovers e condições de rede adversas. Os três protocolos implementados funcionaram de forma coordenada, permitindo o controlo remoto de rovers, a recolha contínua de telemetria, e a monitorização do sistema através da API REST.
 
-Os testes realizados validam o comportamento esperado: o protocolo MissionLink mantém uma alta confiabilidade mesmo com 5\% de perda de pacotes, o TelemetryStream garante a entrega ordenada de dados contínuos, e a API REST fornece uma visibilidade instantânea sobre o estado do sistema. As limitações identificadas, como o timeout fixo no MissionLink e o Head-of-Line Blocking no TelemetryStream, são inerentes às escolhas de design impostas pelo enunciado.
+Os testes realizados validaram o comportamento esperado: o protocolo MissionLink manteve uma alta confiabilidade mesmo com 5\% de perda de pacotes, o TelemetryStream garantiu a entrega ordenada de dados contínuos, e a API REST forneceu uma visibilidade instantânea sobre o estado do sistema. As limitações identificadas, como o timeout fixo no MissionLink e o Head-of-Line Blocking no TelemetryStream, são inerentes às escolhas de design impostas pelo enunciado.
 
-Em suma, este projeto proporciona uma experiência prática valiosa na implementação de protocolos de comunicação e no desenvolvimento de sistemas distribuídos em ambientes com restrições de rede. As dificuldades encontradas e superadas contribuem significativamente para uma compreensão mais profunda dos conceitos teóricos estudados na unidade curricular.
+Em suma, este projeto proporcionou uma experiência prática valiosa na implementação de protocolos de comunicação e no desenvolvimento de sistemas distribuídos em ambientes com restrições de rede. As dificuldades encontradas e superadas contribuíram significativamente para uma compreensão mais profunda dos conceitos teóricos estudados na unidade curricular.
 
 \begin{thebibliography}{9}
 
