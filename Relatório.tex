@@ -745,12 +745,7 @@ A implementação paralela de protocolos sobre UDP e TCP permitiu-nos observar d
 
 \textbf{Melhoria Proposta:} Adicionar endpoint \textbf{WebSocket} ou \textbf{Server-Sent Events (SSE)} para atualizações em tempo real.
 
-\subsubsection{Gestão de Estado}
-\textbf{Limitação:} Estado partilhado entre threads protegido apenas por locks simples.
 
-\textbf{Impacto:} Possível contenção em cenários de alta concorrência ($>16$ rovers).
-
-\textbf{Melhoria Proposta:} Usar estruturas lock-free ou message-passing com queues.
 
 \subsection{Potenciais Melhorias}
 
@@ -763,14 +758,7 @@ A implementação paralela de protocolos sobre UDP e TCP permitiu-nos observar d
 
 \textbf{Justificação:} Valeria a pena em cenários com largura de banda muito limitada ($<1$ Mbps).
 
-\subsubsection{Autenticação e Encriptação}
-\textbf{Proposta:} Adicionar HMAC para autenticar mensagens e TLS para encriptar.
 
-\textbf{Benefício:} Proteção contra ataques man-in-the-middle e spoofing.
-
-\textbf{Trade-off:} Overhead de ~20 bytes por mensagem (HMAC-SHA256) + latência de handshake TLS (~100ms).
-
-\textbf{Justificação:} Essencial para sistemas reais, mas não prioritário em simulação educacional.
 
 
 
