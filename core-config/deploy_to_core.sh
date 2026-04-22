@@ -4,7 +4,7 @@
 # Script para copiar código para ambiente CORE
 #
 # Uso: ./deploy_to_core.sh
-#
+# qualquer dúvida manual de utilização
 
 set -e
 
