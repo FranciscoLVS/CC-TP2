@@ -25,7 +25,7 @@ case $option in
         echo ""
         echo "Iniciando: Teste Bateria Baixa..."
         sleep 1
-        ./tests/test_low_battery.sh
+        test_low_battery.sh
         ;;
     2)
         echo ""
@@ -37,7 +37,7 @@ case $option in
         echo ""
         echo "Iniciando: Teste Telemetria Dinâmica..."
         sleep 1
-        ./tests/test_telemetry.sh
+        ./test_telemetry.sh
         ;;
     0)
         echo ""
