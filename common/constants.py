@@ -3,6 +3,7 @@ Protocol Constants
 Trabalho Prático 2 - Comunicações por Computador
 
 Constantes do protocolo binário (magic numbers, tipos de mensagens, etc.)
+tbm presentes no relatório
 """
 
 # ========================

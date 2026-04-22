@@ -3,6 +3,7 @@ Protocol Header Functions
 Trabalho Prático 2 - Comunicações por Computador
 
 Funções para pack/unpack header, checksum e string helpers
+tbm presentes no relatório
 """
 import struct
 import time

@@ -3,6 +3,7 @@ Protocol Encoding Functions
 Trabalho Prático 2 - Comunicações por Computador
 
 Funções para codificar mensagens (Dict → Bytes)
+tbm presentes no relatório
 """
 import struct
 from .constants import MISSION_TYPES, RESULT_STATUS, NACK_REASONS

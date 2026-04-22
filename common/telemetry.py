@@ -3,6 +3,7 @@ Telemetry Protocol Functions
 Trabalho Prático 2 - Comunicações por Computador
 
 Funções específicas para codificar/descodificar telemetria
+tbm presentes no relatório
 """
 import struct
 from .constants import (

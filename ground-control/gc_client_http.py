@@ -7,6 +7,7 @@ Este cliente implementa:
 - Protocolo HTTP REST + JSON
 - Comandos: --status, --rovers, --telemetry <id>, --missions
 - Interface de linha de comando
+tbm presentes no relatório
 """
 import requests
 import sys
